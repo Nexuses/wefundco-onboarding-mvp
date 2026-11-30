@@ -7,14 +7,15 @@ export async function POST(req: NextRequest) {
     const clientId = String(body.clientId ?? "").trim();
     const otp = String(body.otp ?? "").trim();
 
-    if (!clientId || !otp) {
+    if (!otp) {
       return NextResponse.json(
-        { error: "Enter the verification code we sent." },
+        { error: "Enter the verification code to continue." },
         { status: 400 },
       );
     }
 
-    const result = await submitGstOtp(clientId, otp);
+    // MVP: clientId optional — serverless instances may not share in-memory sessions
+    const result = await submitGstOtp(clientId || "mvp", otp);
     if (!result.verified) {
       return NextResponse.json({
         verified: false,

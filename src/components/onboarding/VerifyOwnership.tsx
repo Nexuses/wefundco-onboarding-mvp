@@ -69,12 +69,8 @@ export function VerifyOwnership({
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
-    if (!clientId) {
-      setError("No verification session. Use “Do this later” or try again.");
-      return;
-    }
     if (!otp.trim()) {
-      setError("Enter the verification code we sent.");
+      setError("Enter any verification code to continue.");
       return;
     }
 
@@ -160,13 +156,12 @@ export function VerifyOwnership({
             </Button>
           </form>
 
-          {demoHint ? (
-            <div className="mt-4">
-              <MessageBox tone="info">
-                Demo mode: use code <strong>{demoHint}</strong>
-              </MessageBox>
-            </div>
-          ) : null}
+          <div className="mt-4">
+            <MessageBox tone="info">
+              MVP: enter any code (e.g. <strong>123456</strong>). OTP checks are
+              not enforced yet.
+            </MessageBox>
+          </div>
 
           <div className="mt-8">
             <button

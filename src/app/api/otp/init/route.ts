@@ -27,8 +27,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({
       clientId: result.clientId,
       phoneMasked: result.phoneMasked,
-      // Exposed only in mock mode for demo convenience
-      demoHint: process.env.SUREPASS_TOKEN ? undefined : "123456",
+      // MVP: any OTP is accepted — keep this visible
+      demoHint: "any code (e.g. 123456)",
     });
   } catch {
     return NextResponse.json(

@@ -7,8 +7,6 @@ import {
 import {
   createOtpSession,
   getCachedGstin,
-  getOtpSession,
-  incrementOtpAttempts,
   setCachedGstin,
   clearOtpSession,
 } from "./store";
@@ -220,40 +218,13 @@ export async function submitGstOtp(
   clientId: string,
   otp: string,
 ): Promise<{ verified: boolean; error?: string }> {
-  if (!hasLiveToken()) {
-    await delay(400);
-    const session = getOtpSession(clientId);
-    if (!session) {
-      return { verified: false, error: "This verification session expired. Please try again." };
-    }
-    const attempts = incrementOtpAttempts(clientId);
-    if (otp.trim() === MOCK_OTP) {
-      clearOtpSession(clientId);
-      return { verified: true };
-    }
-    if (attempts >= 3) {
-      return {
-        verified: false,
-        error:
-          "Too many incorrect attempts. You can continue unverified and try again from your dashboard.",
-      };
-    }
-    return {
-      verified: false,
-      error: "That code doesn't match. Check the SMS and try again.",
-    };
+  // MVP: accept any non-empty OTP (no Surepass OTP enforcement yet)
+  await delay(200);
+  if (!otp.trim()) {
+    return { verified: false, error: "Enter the verification code to continue." };
   }
-
-  const result = await surepassPost<{ data?: { status?: string } }>(
-    "/api/v1/corporate-otp/gstin/submit-otp",
-    { client_id: clientId, otp: otp.trim() },
-  );
-
-  if (!result.ok) {
-    return {
-      verified: false,
-      error: "That code doesn't match. Check the SMS and try again.",
-    };
+  if (clientId) {
+    clearOtpSession(clientId);
   }
   return { verified: true };
 }
