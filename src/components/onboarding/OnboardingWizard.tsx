@@ -92,14 +92,17 @@ export function OnboardingWizard() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-xl flex-col">
+    <div className="mx-auto flex w-full max-w-3xl flex-col">
       {step !== "done" ? (
         <div className="mb-6 flex justify-center sm:mb-8">
           <Progress step={step} />
         </div>
       ) : null}
 
-      <main className="rounded-3xl border border-[var(--border)] bg-[var(--surface)]/90 p-6 shadow-[var(--shadow)] backdrop-blur-sm sm:p-9">
+      <main
+        key={step}
+        className="animate-fade-up rounded-3xl border border-[var(--border)] bg-[var(--surface)]/90 p-6 shadow-[var(--shadow)] backdrop-blur-sm sm:p-9"
+      >
         {loadingPick ? (
           <div className="flex min-h-[240px] items-center justify-center gap-3 text-sm text-[var(--ink-muted)]">
             <Spinner className="border-[var(--brand)]/30 border-t-[var(--brand)]" />
@@ -145,32 +148,33 @@ export function OnboardingWizard() {
         ) : null}
 
         {!loadingPick && step === "confirm" && business ? (
-          <ConfirmBusiness
-            business={business}
-            isDuplicate={isDuplicate}
-            onConfirm={() => setStep("verify")}
-            onNotMine={resetToFind}
-            onClaim={() => {
-              setClaimMode(true);
-              setStep("verify");
-            }}
-            onContactSupport={() => setSupportNotice(true)}
-          />
-        ) : null}
-
-        {supportNotice && step === "confirm" ? (
-          <div className="mt-4">
-            <MessageBox tone="info" title="Contact support">
-              Email{" "}
-              <a
-                className="font-semibold underline underline-offset-2"
-                href="mailto:support@wefundco.com"
-              >
-                support@wefundco.com
-              </a>{" "}
-              with your GSTIN and we&apos;ll help you get access.
-            </MessageBox>
-          </div>
+          <>
+            <ConfirmBusiness
+              business={business}
+              isDuplicate={isDuplicate}
+              onConfirm={() => setStep("verify")}
+              onNotMine={resetToFind}
+              onClaim={() => {
+                setClaimMode(true);
+                setStep("verify");
+              }}
+              onContactSupport={() => setSupportNotice(true)}
+            />
+            {supportNotice ? (
+              <div className="mt-4">
+                <MessageBox tone="info" title="Contact support">
+                  Email{" "}
+                  <a
+                    className="font-semibold underline underline-offset-2"
+                    href="mailto:support@wefundco.com"
+                  >
+                    support@wefundco.com
+                  </a>{" "}
+                  with your GSTIN and we&apos;ll help you get access.
+                </MessageBox>
+              </div>
+            ) : null}
+          </>
         ) : null}
 
         {!loadingPick && step === "verify" && business ? (
@@ -182,14 +186,12 @@ export function OnboardingWizard() {
               setGstVerified(true);
               setSkippedOtp(false);
               if (claimMode) {
-                // Claimed — continue into details with verified badge
                 setIsDuplicate(false);
               }
               setStep("details");
             }}
             onSkip={() => {
               if (claimMode) {
-                // Can't claim without OTP — send back with message
                 setClaimMode(false);
                 setStep("confirm");
                 return;
