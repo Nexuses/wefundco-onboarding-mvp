@@ -39,8 +39,8 @@ export function Progress({ step }: { step: OnboardingStep }) {
                 {done ? "✓" : i + 1}
               </span>
               <span
-                className={`hidden text-xs font-medium sm:inline ${
-                  active || done ? "text-[var(--ink)]" : "text-[var(--ink-faint)]"
+                className={`hidden text-xs font-semibold sm:inline ${
+                  active || done ? "text-[var(--ink)]" : "text-[var(--ink-muted)]"
                 }`}
               >
                 {s.label}
@@ -49,7 +49,7 @@ export function Progress({ step }: { step: OnboardingStep }) {
             {i < STEPS.length - 1 ? (
               <span
                 className={`h-px w-4 sm:w-8 ${
-                  done ? "bg-[var(--success)]" : "bg-[var(--border)]"
+                  done ? "bg-[var(--brand)]" : "bg-[var(--border)]"
                 }`}
               />
             ) : null}

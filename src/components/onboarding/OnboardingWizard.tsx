@@ -234,7 +234,7 @@ export function OnboardingWizard() {
         ) : null}
       </main>
 
-      <p className="mt-6 text-center text-xs text-[var(--ink-faint)]">
+      <p className="mt-6 text-center text-xs text-[var(--ink-muted)]">
         Prepared for WeFundCo · Surepass onboarding MVP · Nexuses
       </p>
     </div>
