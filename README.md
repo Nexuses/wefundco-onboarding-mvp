@@ -1,36 +1,47 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# WeFundCo Onboarding MVP
 
-## Getting Started
+Three-screen Surepass onboarding for WeFundCo: **find your business → confirm it → verify you own it**, then existing details arrive prefilled.
 
-First, run the development server:
+## Run locally
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Without `SUREPASS_TOKEN`, the app runs in **mock mode** with demo businesses.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+cp .env.example .env.local
+# optional: SUREPASS_TOKEN=your_token
+```
 
-## Learn More
+## Demo data
 
-To learn more about Next.js, take a look at the following resources:
+| Search | What happens |
+|--------|----------------|
+| `Nimbus` or `29AABCU9603R1ZM` | Happy path — confirm, OTP `123456`, details prefilled |
+| `GreenLeaf` | Already registered — claim via OTP or contact support |
+| CIN `U72900KA2019PTC123456` | Matches Nimbus legal name → MCA order mocked |
+| CIN `U74999MH2010PTC999888` | Name mismatch — no paid order |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Flow
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+1. **Find** — GSTIN or company name + DPDP consent; “I don’t have a GST number” for angels/startups  
+2. **Confirm** — registry card; duplicate check by GSTIN + PAN; claim path if taken  
+3. **Verify** — GST OTP (skippable); success → GST-verified badge  
+4. **Details** — prefilled & editable; CIN only for companies/LLPs; name-match before MCA docs  
 
-## Deploy on Vercel
+## Surepass APIs
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+| Step | Endpoint |
+|------|----------|
+| Name search | `POST /api/v1/corporate/name-to-gstin` |
+| GSTIN Advanced | `POST /api/v1/corporate/gstin-advanced` |
+| OTP init | `POST /api/v1/corporate-otp/gstin/init` |
+| OTP submit | `POST /api/v1/corporate-otp/gstin/submit-otp` |
+| CIN details | `POST /api/v1/corporate/company-details` |
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+App proxies these via `/api/search`, `/api/gstin`, `/api/otp/*`, `/api/cin`. Successful GSTIN lookups are cached for 30 days.
