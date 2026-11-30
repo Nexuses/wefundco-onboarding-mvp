@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 :root {
-  --bg: #e8f4fb;
-  --bg-deep: #cfe0f7;
+  --bg: #f5f9fc;
+  --bg-deep: #e8f1f8;
   --logo-blue: #1a4fd8;
   --logo-cyan: #1fb6d4;
   --surface: #ffffff;
@@ -12,14 +12,14 @@
   --brand: #1a4fd8;
   --brand-soft: #1540b0;
   --accent: #1fb6d4;
-  --accent-soft: #d7f4fa;
+  --accent-soft: #e8f8fb;
   --success: #1a7a4c;
   --success-soft: #e4f3eb;
   --danger: #b42318;
   --danger-soft: #fef3f2;
-  --border: #c9d8ea;
+  --border: #d5e2ef;
   --ring: #1a4fd8;
-  --shadow: 0 18px 50px -24px rgba(17, 55, 140, 0.35);
+  --shadow: 0 18px 50px -24px rgba(17, 55, 140, 0.18);
 }
 
 @theme inline {
@@ -43,14 +43,14 @@ body {
   color: var(--ink);
   font-family: var(--font-manrope), system-ui, sans-serif;
   background:
-    radial-gradient(900px 520px at 0% 100%, rgba(31, 182, 212, 0.45) 0%, transparent 55%),
-    radial-gradient(1000px 600px at 100% 0%, rgba(26, 79, 216, 0.4) 0%, transparent 55%),
-    linear-gradient(135deg, #7ad7ea 0%, #4aa8e8 35%, #2f6de0 68%, #1a4fd8 100%);
+    radial-gradient(900px 520px at 0% 100%, rgba(31, 182, 212, 0.14) 0%, transparent 55%),
+    radial-gradient(1000px 600px at 100% 0%, rgba(26, 79, 216, 0.12) 0%, transparent 55%),
+    linear-gradient(135deg, #f7fcfe 0%, #eef6fc 40%, #e8f0fa 70%, #eaf7fb 100%);
   background-attachment: fixed;
 }
 
 ::selection {
-  background: #b9e8f4;
+  background: #d5eef6;
   color: var(--ink);
 }
 
