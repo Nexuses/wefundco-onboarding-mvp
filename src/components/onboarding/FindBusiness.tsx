@@ -159,16 +159,18 @@ export function FindBusiness({
       ) : null}
 
       {canFallback ? (
-        <button
-          type="button"
-          onClick={onNoGst}
-          className="mt-6 text-sm font-medium text-primary underline underline-offset-4"
-        >
-          Fill in my details manually
-        </button>
+        <div className="mt-6 mx-auto max-w-[480px] text-left">
+          <button
+            type="button"
+            onClick={onNoGst}
+            className="text-sm font-medium text-primary underline underline-offset-4"
+          >
+            Fill in my details manually
+          </button>
+        </div>
       ) : null}
 
-      <div className="mt-6">
+      <div className="mt-6 mx-auto max-w-[480px] text-left">
         <button
           type="button"
           onClick={onNoGst}
@@ -178,7 +180,7 @@ export function FindBusiness({
         </button>
       </div>
 
-      <p className="mt-6 text-xs text-text-body leading-5 mx-auto max-w-[560px]">
+      <p className="mt-6 text-xs text-text-body leading-5 mx-auto max-w-[480px] text-left">
         By continuing, you agree that WeFundCo can fetch and store your business
         details from the GST registry.
       </p>
