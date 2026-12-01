@@ -1,24 +1,17 @@
 import type { Metadata } from "next";
-import { Instrument_Serif, Manrope } from "next/font/google";
+import { Inter } from "next/font/google";
+import { OnboardingProvider } from "@/lib/onboarding-store";
 import "./globals.css";
 
-const manrope = Manrope({
-  variable: "--font-manrope",
+const inter = Inter({
+  variable: "--font-inter",
   subsets: ["latin"],
-  display: "swap",
-});
-
-const instrumentSerif = Instrument_Serif({
-  variable: "--font-instrument",
-  subsets: ["latin"],
-  weight: "400",
   display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "WeFundCo — Business Onboarding",
-  description:
-    "Find your business, confirm it, and verify ownership to start onboarding on WeFundCo.",
+  title: "WeFundCo — Onboarding",
+  description: "WeFundCo business onboarding demo with Surepass-style GST verification",
 };
 
 export default function RootLayout({
@@ -27,11 +20,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html
-      lang="en"
-      className={`${manrope.variable} ${instrumentSerif.variable} h-full antialiased`}
-    >
-      <body className="min-h-full flex flex-col font-sans">{children}</body>
+    <html lang="en" className={`${inter.variable} h-full antialiased`}>
+      <body className="min-h-full flex flex-col font-sans">
+        <OnboardingProvider>{children}</OnboardingProvider>
+      </body>
     </html>
   );
 }

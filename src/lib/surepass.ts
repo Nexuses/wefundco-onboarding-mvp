@@ -13,7 +13,9 @@ import {
 import type { GstBusiness, NameSearchMatch } from "./types";
 import { extractPanFromGstin } from "./types";
 
-const SUREPASS_BASE = "https://kyc-api.surepass.app";
+const SUREPASS_BASE =
+  process.env.SUREPASS_BASE_URL?.replace(/\/$/, "") ||
+  "https://sandbox.surepass.app";
 
 function hasLiveToken(): boolean {
   return Boolean(process.env.SUREPASS_TOKEN);
@@ -148,14 +150,15 @@ export async function gstinAdvanced(
     return { business: cached, fromCache: true };
   }
 
-  if (!hasLiveToken()) {
+  // Demo GSTINs always resolve locally so the demo flow works without Surepass.
+  if (!hasLiveToken() || findByGstin(gstin)) {
     await delay(500);
     const business = findByGstin(gstin);
     if (!business) {
       return {
         business: null,
         error:
-          "We couldn't find that GSTIN. Check the number, or fill in your details.",
+          "Live GST lookup isn't connected: add SUREPASS_TOKEN to .env.local and restart the dev server. Until then, only demo GSTINs work (e.g. 29AABCU9603R1ZM).",
       };
     }
     setCachedGstin(gstin, business);
@@ -168,10 +171,10 @@ export async function gstinAdvanced(
   );
 
   if (!result.ok || !result.data) {
+    console.error("[surepass gstin-advanced]", result.status, result.error);
     return {
       business: null,
-      error:
-        "We couldn't fetch your details right now. Please fill them in, it takes a minute.",
+      error: `Surepass: ${result.error ?? "request failed"}. Fill in your details manually for now.`,
     };
   }
 
@@ -183,7 +186,7 @@ export async function gstinAdvanced(
 export async function initGstOtp(
   gstin: string,
 ): Promise<{ clientId: string | null; phoneMasked?: string; error?: string }> {
-  if (!hasLiveToken()) {
+  if (!hasLiveToken() || findByGstin(gstin)) {
     await delay(400);
     const business = findByGstin(gstin) ?? getCachedGstin(gstin);
     const clientId = createOtpSession(gstin);

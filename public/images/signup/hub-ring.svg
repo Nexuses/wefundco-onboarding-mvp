@@ -1,0 +1,16 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="139.908" height="139.908" viewBox="0 0 139.908 139.908" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="WeFundCo hub" filter="url(#filter0_d_0_95)">
+<circle cx="69.9541" cy="67.2936" r="49.5" fill="#F9FEFF" stroke="#92D0DE"/>
+</g>
+<defs>
+<filter id="filter0_d_0_95" x="0" y="-7.15256e-07" width="139.908" height="139.908" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+<feOffset dy="2.66055"/>
+<feGaussianBlur stdDeviation="9.97706"/>
+<feColorMatrix type="matrix" values="0 0 0 0 0.415686 0 0 0 0 0.623529 0 0 0 0 1 0 0 0 0.26 0"/>
+<feBlend mode="normal" in2="BackgroundImageFix" result="effect1_dropShadow_0_95"/>
+<feBlend mode="normal" in="SourceGraphic" in2="effect1_dropShadow_0_95" result="shape"/>
+</filter>
+</defs>
+</svg>

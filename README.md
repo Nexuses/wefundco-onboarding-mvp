@@ -1,47 +1,28 @@
-# WeFundCo Onboarding MVP
+# WeFundCo Onboarding MVP (exact UI clone)
 
-Three-screen Surepass onboarding for WeFundCo: **find your business → confirm it → verify you own it**, then existing details arrive prefilled.
+Next.js demo that mirrors **`wefundco-frontend-main`** onboarding UI (tokens, shell, hub, steps) plus mock Surepass GST verify → OTP → dashboard.
 
-## Run locally
+## Run
 
 ```bash
 npm install
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
+Open [http://localhost:3000](http://localhost:3000) → redirects to `/onboarding/start`.
 
-Without `SUREPASS_TOKEN`, the app runs in **mock mode** with demo businesses.
+## Demo path
 
-```bash
-cp .env.example .env.local
-# optional: SUREPASS_TOKEN=your_token
-```
+1. **Start** — country + role (Startup / Investor / Vendor)  
+2. **Complete profile hub** — same card slider; only Company Details is active  
+3. **Company** — GSTIN Verify (mock Surepass) → OTP modal (any code) → autofill  
+4. Role steps — looking-for / fundraising | funding | services  
+5. **Done** → **Dashboard** (sidebar + matches + profile summary)
 
-## Demo data
+### Demo GSTIN
 
-| Search | What happens |
-|--------|----------------|
-| `Nimbus` or `29AABCU9603R1ZM` | Happy path — confirm, OTP `123456`, details prefilled |
-| `GreenLeaf` | Already registered — claim via OTP or contact support |
-| CIN `U72900KA2019PTC123456` | Matches Nimbus legal name → MCA order mocked |
-| CIN `U74999MH2010PTC999888` | Name mismatch — no paid order |
+`29AABCU9603R1ZM` (Nimbus) · OTP: any code (e.g. `123456`)
 
-## Flow
+## Design
 
-1. **Find** — GSTIN or company name + DPDP consent; “I don’t have a GST number” for angels/startups  
-2. **Confirm** — registry card; duplicate check by GSTIN + PAN; claim path if taken  
-3. **Verify** — GST OTP (skippable); success → GST-verified badge  
-4. **Details** — prefilled & editable; CIN only for companies/LLPs; name-match before MCA docs  
-
-## Surepass APIs
-
-| Step | Endpoint |
-|------|----------|
-| Name search | `POST /api/v1/corporate/name-to-gstin` |
-| GSTIN Advanced | `POST /api/v1/corporate/gstin-advanced` |
-| OTP init | `POST /api/v1/corporate-otp/gstin/init` |
-| OTP submit | `POST /api/v1/corporate-otp/gstin/submit-otp` |
-| CIN details | `POST /api/v1/corporate/company-details` |
-
-App proxies these via `/api/search`, `/api/gstin`, `/api/otp/*`, `/api/cin`. Successful GSTIN lookups are cached for 30 days.
+Colors, spacing, Inter font, `bg-gradient-main`, steppers, and form chrome match `wefundco-frontend-main` Tailwind tokens (`#1895B2` primary, etc.).
