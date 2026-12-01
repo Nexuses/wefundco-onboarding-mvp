@@ -1,93 +1,138 @@
 "use client";
 
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo } from "react";
 import { OnboardingShell } from "@/components/onboarding/OnboardingShell";
-import { CompanyStep } from "@/components/onboarding/steps/CompanyStep";
-import { KycStep } from "@/components/onboarding/steps/KycStep";
-import { InvestmentStep } from "@/components/onboarding/steps/InvestmentStep";
-import { DocumentsStep } from "@/components/onboarding/steps/DocumentsStep";
-import { InterestsStep } from "@/components/onboarding/steps/InterestsStep";
-import { ServicesStep } from "@/components/onboarding/steps/ServicesStep";
-import { MediaStep } from "@/components/onboarding/steps/MediaStep";
-import { DoneStep } from "@/components/onboarding/steps/DoneStep";
+import { FindBusiness } from "@/components/onboarding/FindBusiness";
+import { ConfirmBusiness } from "@/components/onboarding/ConfirmBusiness";
+import { VerifyOwnership } from "@/components/onboarding/VerifyOwnership";
 import {
   isValidRole,
   isValidStep,
   onboardingConfig,
+  profileFromGstBusiness,
   stepProgress,
   type OnboardingRole,
   type StepKey,
 } from "@/lib/onboarding.config";
+import { useOnboarding } from "@/lib/onboarding-store";
+import type { GstBusiness } from "@/lib/types";
 
+/**
+ * 3-screen onboarding: find → confirm → verify.
+ * Everything else (company, investment, documents, interests…) lives in the dashboard.
+ */
 export function OnboardingStepClient() {
   const params = useParams();
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const { state, patch, hydrated } = useOnboarding();
+
   const roleParam = String(params.role || "");
   const stepParam = String(params.step || "");
-
   const valid = isValidRole(roleParam) && isValidStep(stepParam);
   const role = roleParam as OnboardingRole;
   const step = stepParam as StepKey;
+  const claimMode = searchParams.get("mode") === "claim";
 
   const steps = useMemo(
     () => (valid ? onboardingConfig[role] : []),
     [valid, role],
   );
 
+  // Each screen depends on data from the screen before it.
+  const ready =
+    hydrated &&
+    valid &&
+    ((step === "find") ||
+      (step === "confirm" && !!state.gstBusiness) ||
+      (step === "verify" && !!state.gstin));
+
   useEffect(() => {
+    if (!hydrated) return;
     if (!valid) router.replace("/onboarding/start");
-    else if (!steps.includes(step)) {
-      router.replace(`/onboarding/${role}/company`);
-    }
-  }, [valid, steps, step, role, router]);
+    else if (!ready) router.replace(`/onboarding/${role}/find`);
+  }, [hydrated, valid, ready, role, router]);
 
-  if (!valid || !steps.includes(step)) return null;
+  if (!ready) return null;
 
-  const idx = steps.indexOf(step);
-  const progress = stepProgress(role, step);
-  const showSaveExit =
-    role !== "vendor" && (step === "interests" || step === "documents");
-
-  function goNext() {
-    const next = steps[idx + 1];
-    if (next) router.push(`/onboarding/${role}/${next}`);
+  function handleFound(business: GstBusiness, duplicate: boolean) {
+    patch({
+      ...profileFromGstBusiness(business),
+      gstDuplicate: duplicate,
+      noGst: false,
+    });
+    router.push(`/onboarding/${role}/confirm`);
   }
 
-  function goBack() {
-    const prev = steps[idx - 1];
-    if (prev) router.push(`/onboarding/${role}/${prev}`);
-    else router.push("/onboarding/start");
+  function handleNoGst() {
+    patch({
+      gstin: undefined,
+      gstBusiness: undefined,
+      gstVerified: false,
+      gstDuplicate: false,
+      noGst: true,
+    });
+    router.push("/dashboard");
+  }
+
+  function handleNotMine() {
+    patch({
+      gstin: undefined,
+      gstBusiness: undefined,
+      gstVerified: false,
+      gstDuplicate: false,
+    });
+    router.push(`/onboarding/${role}/find`);
+  }
+
+  function handleVerified() {
+    patch({ gstVerified: true });
+    router.push("/dashboard");
+  }
+
+  function handleSkipVerify() {
+    if (claimMode) {
+      router.push(`/onboarding/${role}/confirm`);
+      return;
+    }
+    patch({ gstVerified: false });
+    router.push("/dashboard");
   }
 
   return (
     <OnboardingShell
       role={role}
       step={step}
-      progress={progress}
-      showSaveExit={showSaveExit}
-      canExit
-      onSaveExit={() => router.push("/dashboard")}
-      hideHeader={step === "done"}
+      progress={stepProgress(role, step)}
     >
-      {step === "company" ? (
-        <CompanyStep role={role} onNext={goNext} />
+      {step === "find" ? (
+        <FindBusiness
+          initialQuery={state.gstin || ""}
+          onFound={handleFound}
+          onNoGst={handleNoGst}
+        />
       ) : null}
-      {step === "kyc" ? <KycStep onBack={goBack} onNext={goNext} /> : null}
-      {step === "investment" ? (
-        <InvestmentStep role={role} onBack={goBack} onNext={goNext} />
+
+      {step === "confirm" && state.gstBusiness ? (
+        <ConfirmBusiness
+          business={state.gstBusiness}
+          isDuplicate={!!state.gstDuplicate}
+          onConfirm={() => router.push(`/onboarding/${role}/verify`)}
+          onNotMine={handleNotMine}
+          onClaim={() => router.push(`/onboarding/${role}/verify?mode=claim`)}
+        />
       ) : null}
-      {step === "documents" ? (
-        <DocumentsStep onBack={goBack} onNext={goNext} />
+
+      {step === "verify" && state.gstin ? (
+        <VerifyOwnership
+          gstin={state.gstin}
+          phoneMasked={state.phoneMasked}
+          claimMode={claimMode}
+          onVerified={handleVerified}
+          onSkip={handleSkipVerify}
+        />
       ) : null}
-      {step === "interests" ? (
-        <InterestsStep onBack={goBack} onNext={goNext} />
-      ) : null}
-      {step === "services" ? (
-        <ServicesStep onBack={goBack} onNext={goNext} />
-      ) : null}
-      {step === "media" ? <MediaStep onBack={goBack} onNext={goNext} /> : null}
-      {step === "done" ? <DoneStep role={role} /> : null}
     </OnboardingShell>
   );
 }

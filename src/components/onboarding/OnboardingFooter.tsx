@@ -1,5 +1,8 @@
 "use client";
 
+import { createPortal } from "react-dom";
+import { useProfileLayout } from "@/components/profile/ProfileLayoutContext";
+
 export function OnboardingFooter({
   showBack,
   nextLabel = "Save & Continue",
@@ -13,14 +16,18 @@ export function OnboardingFooter({
   onBack?: () => void;
   onNext?: () => void;
 }) {
-  return (
-    <div className="mt-14 pb-10">
-      <div className="border-t border-[#E6EEF3] pt-6 flex items-center justify-between">
-        {showBack ? (
+  const profile = useProfileLayout();
+  // Inside the profile shell: Previous/Next live in the sticky footer.
+  const backVisible = profile ? !profile.isFirst : showBack;
+  const handleBack = profile ? profile.onPrev : onBack;
+
+  const buttons = (
+    <>
+        {backVisible ? (
           <button
             type="button"
             className="flex items-center gap-3xs px-md py-3xs rounded-xs border border-neutral-border-subtle bg-white text-text-title text-sm font-medium leading-5 hover:bg-neutral-surface-subtle transition-colors"
-            onClick={onBack}
+            onClick={handleBack}
           >
             <svg className="w-4 h-4" viewBox="0 0 16 16" fill="none">
               <path
@@ -28,7 +35,7 @@ export function OnboardingFooter({
                 fill="#3C495D"
               />
             </svg>
-            <span>Back</span>
+            <span>{profile ? "Previous" : "Back"}</span>
           </button>
         ) : (
           <div />
@@ -50,6 +57,17 @@ export function OnboardingFooter({
             </svg>
           ) : null}
         </button>
+    </>
+  );
+
+  if (profile) {
+    return profile.footerEl ? createPortal(buttons, profile.footerEl) : null;
+  }
+
+  return (
+    <div className="mt-14 pb-10">
+      <div className="border-t border-[#E6EEF3] pt-6 flex items-center justify-between">
+        {buttons}
       </div>
     </div>
   );

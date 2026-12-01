@@ -6,7 +6,6 @@ import type { OnboardingRole, StepKey } from "@/lib/onboarding.config";
 import { useOnboarding } from "@/lib/onboarding-store";
 
 export function OnboardingShell({
-  role,
   step,
   progress,
   showSaveExit,
@@ -25,13 +24,13 @@ export function OnboardingShell({
   hideHeader?: boolean;
 }) {
   const { displayName } = useOnboarding();
-  const totalBars = role === "vendor" ? 4 : 5;
-  const filledCount = Math.max(
-    1,
-    Math.min(totalBars, Math.ceil(Math.min(Math.max(progress, 0), 1) * totalBars)),
+  // Three screens (find → confirm → verify); bars fill up to the current one.
+  const totalBars = 3;
+  const filledBars = Math.round(
+    Math.min(Math.max(progress, 0), 1) * totalBars,
   );
   const progressBars = Array.from({ length: totalBars }).map((_, index) =>
-    index < filledCount ? "filled" : "empty",
+    index < filledBars ? "filled" : "empty",
   );
 
   return (
@@ -49,7 +48,7 @@ export function OnboardingShell({
         </div>
       </div>
 
-      {!hideHeader && step !== "done" ? (
+      {!hideHeader ? (
         <div className="flex flex-col items-start gap-xbig px-4 lg:px-xhuge py-8 lg:py-14 onboarding-wizard-header">
           <div className="flex justify-between items-center w-full pb-big">
             <Image

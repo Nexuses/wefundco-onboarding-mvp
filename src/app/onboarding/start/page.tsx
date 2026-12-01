@@ -45,7 +45,7 @@ export default function OnboardingStartPage() {
       role,
       country,
     });
-    router.push(`/onboarding/${role}/company`);
+    router.push(`/onboarding/${role}/find`);
   }
 
   return (

@@ -1,7 +1,7 @@
 import { Suspense } from "react";
-import { CompleteProfileClient } from "./complete-profile-client";
+import { SectionClient } from "./section-client";
 
-export default function CompleteProfilePage() {
+export default function DashboardSectionPage() {
   return (
     <Suspense
       fallback={
@@ -10,7 +10,7 @@ export default function CompleteProfilePage() {
         </div>
       }
     >
-      <CompleteProfileClient />
+      <SectionClient />
     </Suspense>
   );
 }

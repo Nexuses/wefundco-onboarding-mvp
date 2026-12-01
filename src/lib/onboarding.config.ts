@@ -1,43 +1,88 @@
+import type { GstBusiness } from "./types";
+
 export type OnboardingRole = "startup" | "investor" | "vendor";
 
-export type StepKey =
+/**
+ * Onboarding wizard steps (3 short screens, then the dashboard).
+ * find    – search by GSTIN or company name
+ * confirm – "Is this you?" card with the registry details
+ * verify  – GST OTP to prove ownership (skippable)
+ */
+export type StepKey = "find" | "confirm" | "verify";
+
+/** Dashboard profile sections (opened from the dashboard cards) */
+export type SectionKey =
   | "kyc"
   | "company"
   | "investment"
   | "documents"
   | "interests"
   | "services"
-  | "media"
-  | "done";
+  | "media";
 
-/** Hub order → linear onboarding after Company Details entry */
 export const onboardingConfig: Record<OnboardingRole, StepKey[]> = {
-  startup: ["company", "kyc", "investment", "documents", "interests", "done"],
-  investor: ["company", "kyc", "investment", "documents", "interests", "done"],
-  vendor: ["company", "kyc", "services", "media", "done"],
+  investor: ["find", "confirm", "verify"],
+  startup: ["find", "confirm", "verify"],
+  vendor: ["find", "confirm", "verify"],
+};
+
+export const dashboardSectionsConfig: Record<OnboardingRole, SectionKey[]> = {
+  startup: ["kyc", "company", "investment", "documents", "interests"],
+  investor: ["kyc", "company", "investment", "documents", "interests"],
+  vendor: ["kyc", "company", "services", "media"],
+};
+
+export const SECTION_LABELS: Record<SectionKey, string> = {
+  kyc: "KYC Details",
+  company: "Company Details",
+  investment: "Investment Details",
+  documents: "Documents",
+  interests: "Interests",
+  services: "Service Details",
+  media: "Media",
 };
 
 export const isValidRole = (v: string): v is OnboardingRole =>
   v === "startup" || v === "investor" || v === "vendor";
 
 export const isValidStep = (v: string): v is StepKey =>
-  [
-    "kyc",
-    "company",
-    "investment",
-    "documents",
-    "interests",
-    "services",
-    "media",
-    "done",
-  ].includes(v);
+  ["find", "confirm", "verify"].includes(v);
+
+export const isValidSection = (v: string): v is SectionKey =>
+  ["kyc", "company", "investment", "documents", "interests", "services", "media"].includes(
+    v,
+  );
 
 export function stepProgress(role: OnboardingRole, step: StepKey): number {
-  const steps = onboardingConfig[role].filter((s) => s !== "done");
-  const idx = steps.indexOf(step as Exclude<StepKey, "done">);
-  if (step === "done") return 1;
+  const steps = onboardingConfig[role];
+  const idx = steps.indexOf(step);
   if (idx < 0) return 0;
   return (idx + 1) / steps.length;
+}
+
+/** Map a GST registry record onto the profile fields the dashboard sections use. */
+export function profileFromGstBusiness(
+  b: GstBusiness,
+): Partial<OnboardingData> {
+  const nature =
+    NATURE_OF_ENTITY.find((n) =>
+      n
+        .toLowerCase()
+        .includes(String(b.businessType).toLowerCase().split(" ")[0]),
+    ) ?? "";
+  const regYear = (b.registrationDate || "").slice(0, 4);
+  return {
+    gstin: b.gstin,
+    gstVerified: false,
+    companyName: b.tradeName || b.legalName,
+    entityName: b.legalName || b.tradeName,
+    country: "India",
+    foundingYear: /^\d{4}$/.test(regYear) ? regYear : undefined,
+    city: b.city || undefined,
+    natureOfEntity: nature || undefined,
+    phoneMasked: b.phoneMasked || undefined,
+    gstBusiness: b,
+  };
 }
 
 export type UploadedDoc = {
@@ -99,6 +144,34 @@ export type OnboardingData = {
   investmentGeography?: string[];
   gstin?: string;
   gstVerified?: boolean;
+  gstBusiness?: GstBusiness;
+  gstDuplicate?: boolean;
+  noGst?: boolean;
+  /** Set when Company Details has been saved; unlocks the later profile tabs. */
+  companySaved?: boolean;
+  /** Company Description panel */
+  companyDescMode?: "template" | "custom";
+  companyDescManualText?: string;
+  companyDescSavedText?: string;
+  companyDescSavedAt?: string;
+  founderBackground?: string;
+  problemStatement?: string;
+  solution?: string;
+  mvpOrPrototype?: string;
+  awards?: string;
+  ipStatus?: string;
+  equityPercent?: string;
+  useOfFundsBreakdown?: string;
+  investmentEntity?: string;
+  strategicValue?: string;
+  engagementStyle?: string;
+  advisorySupport?: string;
+  decisionCycle?: string;
+  vendorYear?: string;
+  vendorExperience?: string;
+  vendorStartupCount?: string;
+  usps?: string;
+  pricingModel?: string;
   aadhaar?: string;
   aadhaarVerified?: boolean;
   registeredTaxId?: string;

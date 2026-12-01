@@ -1,31 +1,29 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
-import { Button, FieldError, Input, MessageBox, Spinner } from "@/components/ui";
+import { useEffect, useState } from "react";
+import { FieldInput } from "./FormControls";
 
-interface VerifyOwnershipProps {
-  gstin: string;
-  phoneMasked?: string;
-  claimMode?: boolean;
-  onVerified: () => void;
-  onSkip: () => void;
-}
-
+/** Screen 3 – prove you control the GST contact with a code. Can be skipped. */
 export function VerifyOwnership({
   gstin,
   phoneMasked: initialPhone,
   claimMode = false,
   onVerified,
   onSkip,
-}: VerifyOwnershipProps) {
+}: {
+  gstin: string;
+  phoneMasked?: string;
+  claimMode?: boolean;
+  onVerified: () => void;
+  onSkip: () => void;
+}) {
   const [otp, setOtp] = useState("");
   const [clientId, setClientId] = useState<string | null>(null);
-  const [phoneMasked, setPhoneMasked] = useState(initialPhone ?? "•••••••••");
-  const [demoHint, setDemoHint] = useState<string | undefined>();
-  const [error, setError] = useState<string | null>(null);
-  const [initError, setInitError] = useState<string | null>(null);
+  const [phoneMasked, setPhoneMasked] = useState(initialPhone || "•••••••••");
   const [sending, setSending] = useState(true);
-  const [pending, startTransition] = useTransition();
+  const [initError, setInitError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [verifying, setVerifying] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -48,7 +46,6 @@ export function VerifyOwnership({
         } else {
           setClientId(data.clientId);
           if (data.phoneMasked) setPhoneMasked(data.phoneMasked);
-          if (data.demoHint) setDemoHint(data.demoHint);
         }
       } catch {
         if (!cancelled) {
@@ -66,118 +63,114 @@ export function VerifyOwnership({
     };
   }, [gstin]);
 
-  function handleSubmit(e: React.FormEvent) {
+  async function verify(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
-    if (!otp.trim()) {
-      setError("Enter any verification code to continue.");
+    if (otp.length < 6) {
+      setError("Enter the 6-digit code to continue.");
       return;
     }
-
-    startTransition(async () => {
-      try {
-        const res = await fetch("/api/otp/submit", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ clientId, otp }),
-        });
-        const data = await res.json();
-        if (!data.verified) {
-          setError(
-            data.error ?? "That code doesn't match. Check the SMS and try again.",
-          );
-          return;
-        }
-        onVerified();
-      } catch {
-        setError(
-          "We couldn't verify that code right now. You can continue and try again later.",
-        );
+    setVerifying(true);
+    try {
+      const res = await fetch("/api/otp/submit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ clientId, otp }),
+      });
+      const data = await res.json();
+      if (!data.verified) {
+        setError(data.error ?? "That code doesn't match. Check the SMS and try again.");
+        return;
       }
-    });
+      onVerified();
+    } catch {
+      setError(
+        "We couldn't verify that code right now. You can continue and try again later.",
+      );
+    } finally {
+      setVerifying(false);
+    }
   }
 
   return (
-    <div className="animate-fade-up">
-      <h1 className="font-[family-name:var(--font-display)] text-3xl font-semibold tracking-tight text-[var(--ink)] sm:text-4xl">
+    <div className="w-full max-w-[768px] mx-auto text-center">
+      <h2 className="text-2xl font-semibold text-text-title tracking-[-0.48px] text-center">
         {claimMode ? "Claim this account" : "Verify you own it"}
-      </h1>
-      <p className="mt-3 max-w-md text-[var(--ink-muted)] leading-relaxed">
+      </h2>
+      <p className="mt-2 text-sm font-medium text-text-body leading-[22px] text-center text-balance">
         {claimMode
           ? "Prove you control the GST contact to claim this business on WeFundCo."
           : "We'll send a code to the phone on your GST record. This unlocks your GST-verified badge."}
       </p>
 
       {sending ? (
-        <div className="mt-8 flex items-center gap-3 text-sm text-[var(--ink-muted)]">
-          <Spinner className="border-[var(--brand)]/30 border-t-[var(--brand)]" />
-          Sending code…
-        </div>
+        <p className="mt-8 text-sm text-text-body">Sending code…</p>
       ) : initError ? (
-        <div className="mt-8 space-y-4">
-          <MessageBox tone="warning">{initError}</MessageBox>
-          <Button onClick={onSkip}>Continue without verifying</Button>
+        <div className="mt-8 rounded-md border border-[#F5D08A] bg-[#FFF7E6] p-5 text-left">
+          <p className="text-sm text-text-title leading-[22px]">{initError}</p>
+          <button
+            type="button"
+            onClick={onSkip}
+            className="mt-4 rounded-xs bg-primary px-md py-3xs text-sm font-medium text-text-inverse hover:bg-opacity-90"
+          >
+            Continue without verifying
+          </button>
         </div>
       ) : (
         <>
-          <p className="mt-8 text-sm text-[var(--ink)]">
+          <p className="mt-8 text-sm text-text-title">
             We&apos;ve sent a code to{" "}
             <span className="font-semibold tabular-nums">{phoneMasked}</span>
           </p>
 
-          <form onSubmit={handleSubmit} className="mt-5 space-y-4">
-            <div>
-              <Input
-                value={otp}
-                onChange={(e) => {
-                  setOtp(e.target.value.replace(/\D/g, "").slice(0, 6));
-                  setError(null);
-                }}
-                placeholder="Enter 6-digit code"
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                autoFocus
-                className="tracking-[0.3em] font-mono text-lg"
-                maxLength={6}
-              />
-              <FieldError>{error}</FieldError>
-            </div>
-
-            <Button type="submit" disabled={pending} className="w-full sm:w-auto">
-              {pending ? (
-                <>
-                  <Spinner /> Verifying…
-                </>
-              ) : claimMode ? (
-                "Verify & claim"
-              ) : (
-                "Verify"
-              )}
-            </Button>
-          </form>
-
-          <div className="mt-4">
-            <MessageBox tone="info">
-              MVP: enter any code (e.g. <strong>123456</strong>). OTP checks are
-              not enforced yet.
-            </MessageBox>
-          </div>
-
-          <div className="mt-8">
-            <button
-              type="button"
-              onClick={onSkip}
-              className="text-sm font-medium text-[var(--ink-muted)] underline-offset-4 hover:underline"
-            >
-              Do this later
-            </button>
-            <p className="mt-2 text-xs text-[var(--ink-faint)]">
-              OTP often goes to your accountant. You can continue unverified —
-              we&apos;ll remind you on the dashboard.
+          <form onSubmit={verify} className="mt-4 mx-auto flex flex-col gap-4 max-w-[360px] text-left">
+            <FieldInput
+              value={otp}
+              onChange={(e) => {
+                setOtp(e.target.value.replace(/\D/g, "").slice(0, 6));
+                setError(null);
+              }}
+              placeholder="Enter 6-digit code"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              autoFocus
+              maxLength={6}
+              className="tracking-[0.3em] font-mono text-lg"
+              error={error ?? undefined}
+            />
+            <p className="text-xs text-text-muted">
+              MVP: any 6-digit code works (e.g. <span className="font-mono">123456</span>).
             </p>
-          </div>
+            <div>
+              <button
+                type="submit"
+                disabled={verifying}
+                className="rounded-xs bg-primary px-md py-3xs text-sm font-medium text-text-inverse hover:bg-opacity-90 disabled:opacity-50"
+              >
+                {verifying ? "Verifying…" : claimMode ? "Verify & claim" : "Verify"}
+              </button>
+            </div>
+          </form>
         </>
       )}
+
+      <div className="mt-14 pb-10">
+        <div className="border-t border-[#E6EEF3] pt-6 flex flex-col gap-2">
+          <button
+            type="button"
+            onClick={onSkip}
+            className="self-center text-sm font-medium text-text-title underline underline-offset-4"
+          >
+            {claimMode ? "Back to business details" : "Do this later"}
+          </button>
+          {claimMode ? null : (
+            <p className="text-xs text-text-muted leading-5">
+              OTP often goes to your accountant. You can continue unverified and
+              we&apos;ll remind you on the dashboard.
+            </p>
+          )}
+        </div>
+      </div>
     </div>
   );
 }

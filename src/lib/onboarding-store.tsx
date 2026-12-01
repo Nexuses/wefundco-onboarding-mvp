@@ -15,6 +15,7 @@ const STORAGE_KEY = "wf_onboarding";
 
 type Ctx = {
   state: OnboardingData;
+  hydrated: boolean;
   patch: (payload: Partial<OnboardingData>) => void;
   clear: () => void;
   setBasics: (payload: {
@@ -87,8 +88,8 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
   }, [state.displayName, state.email]);
 
   const value = useMemo(
-    () => ({ state, patch, clear, setBasics, displayName }),
-    [state, patch, clear, setBasics, displayName],
+    () => ({ state, hydrated, patch, clear, setBasics, displayName }),
+    [state, hydrated, patch, clear, setBasics, displayName],
   );
 
   return (

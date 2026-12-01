@@ -2,10 +2,12 @@
 
 import Link from "next/link";
 import { Sidebar } from "@/components/layout/Sidebar";
+import { ProfileSectionCards } from "@/components/dashboard/ProfileSectionCards";
 import { useOnboarding } from "@/lib/onboarding-store";
 
 export default function DashboardPage() {
   const { state, displayName } = useOnboarding();
+  const role = state.role || "startup";
 
   return (
     <div className="min-h-screen flex bg-white">
@@ -31,21 +33,29 @@ export default function DashboardPage() {
               </button>
             </div>
 
-            <div className="rounded-xl border border-dashed border-primary/30 bg-primary-surface-Soft/40 p-4 mb-6">
-              <div className="text-sm font-semibold text-text-title">
-                Profile completion
+            {state.gstin && !state.gstVerified ? (
+              <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-md border border-[#F5D08A] bg-[#FFF7E6] px-4 py-3">
+                <p className="text-sm text-text-title">
+                  Your GST isn&apos;t verified yet. Verify it to unlock the
+                  GST-verified badge.
+                </p>
+                <Link
+                  href={`/onboarding/${role}/verify`}
+                  className="text-sm font-medium text-primary underline underline-offset-4"
+                >
+                  Verify now
+                </Link>
               </div>
-              <p className="text-sm text-text-body mt-1">
-                Company details captured
-                {state.gstVerified ? " · GST verified" : state.gstin ? " · GST pending OTP" : ""}.
-                Complete KYC & documents next in the full product.
+            ) : null}
+
+            <div className="mb-8">
+              <h2 className="text-lg font-semibold text-text-title">
+                Complete your profile
+              </h2>
+              <p className="text-sm text-text-body mb-4">
+                Fill in each section. Your answers are saved to your profile.
               </p>
-              <Link
-                href={`/onboarding/${state.role || "startup"}/company`}
-                className="inline-block mt-3 text-sm font-medium text-primary"
-              >
-                Edit profile →
-              </Link>
+              <ProfileSectionCards role={role} />
             </div>
 
             <div className="mb-4">

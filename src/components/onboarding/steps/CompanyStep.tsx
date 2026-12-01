@@ -187,6 +187,7 @@ export function CompanyStep({
   function saveAndContinue() {
     if (!canContinue) return;
     patch({
+      companySaved: true,
       companyName,
       entityName,
       website,
