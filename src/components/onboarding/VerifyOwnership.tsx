@@ -1,7 +1,16 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { FieldInput } from "./FormControls";
+import {
+  Notice,
+  PrimaryButton,
+  SecondaryButton,
+  StepCard,
+} from "./StepCard";
+
+const INIT_FAILED =
+  "We couldn't send the verification code right now. You can continue and verify later.";
+const DEMO_CODE = "123456";
 
 /** Screen 3 – prove you control the GST contact with a code. Can be skipped. */
 export function VerifyOwnership({
@@ -39,20 +48,13 @@ export function VerifyOwnership({
         const data = await res.json();
         if (cancelled) return;
         if (!data.clientId) {
-          setInitError(
-            data.error ??
-              "We couldn't send the verification code right now. You can continue and verify later.",
-          );
+          setInitError(data.error ?? INIT_FAILED);
         } else {
           setClientId(data.clientId);
           if (data.phoneMasked) setPhoneMasked(data.phoneMasked);
         }
       } catch {
-        if (!cancelled) {
-          setInitError(
-            "We couldn't send the verification code right now. You can continue and verify later.",
-          );
-        }
+        if (!cancelled) setInitError(INIT_FAILED);
       } finally {
         if (!cancelled) setSending(false);
       }
@@ -79,7 +81,9 @@ export function VerifyOwnership({
       });
       const data = await res.json();
       if (!data.verified) {
-        setError(data.error ?? "That code doesn't match. Check the SMS and try again.");
+        setError(
+          data.error ?? "That code doesn't match. Check the SMS and try again.",
+        );
         return;
       }
       onVerified();
@@ -93,84 +97,153 @@ export function VerifyOwnership({
   }
 
   return (
-    <div className="w-full max-w-[768px] mx-auto text-center">
-      <h2 className="text-2xl font-semibold text-text-title tracking-[-0.48px] text-center">
-        {claimMode ? "Claim this account" : "Verify you own it"}
-      </h2>
-      <p className="mt-2 text-sm font-medium text-text-body leading-[22px] text-center text-balance">
-        {claimMode
+    <StepCard
+      title={claimMode ? "Claim this account" : "Verify you own it"}
+      subtitle={
+        claimMode
           ? "Prove you control the GST contact to claim this business on WeFundCo."
-          : "We'll send a code to the phone on your GST record. This unlocks your GST-verified badge."}
-      </p>
+          : "We'll send a code to the phone on your GST record. This unlocks your GST-verified badge."
+      }
+    >
+      <div className="mx-auto max-w-[400px] text-left">
+        {sending ? (
+          <div className="flex items-center justify-center gap-3 rounded-xl bg-neutral-surface-subtle/60 p-5 text-sm text-text-body">
+            <span className="h-2 w-2 animate-pulse rounded-full bg-primary" />
+            Sending your code…
+          </div>
+        ) : initError ? (
+          <div className="space-y-4">
+            <Notice tone="warn">{initError}</Notice>
+            <PrimaryButton onClick={onSkip}>
+              Continue without verifying
+            </PrimaryButton>
+          </div>
+        ) : (
+          <form onSubmit={verify} className="space-y-6">
+            <div className="flex items-center justify-center gap-2 rounded-full bg-primary-surface-Soft px-4 py-2 text-sm text-text-title">
+              <svg
+                width={15}
+                height={15}
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="#1895B2"
+                strokeWidth={2}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden
+              >
+                <rect x="6" y="2.5" width="12" height="19" rx="2.5" />
+                <path d="M11 18.5h2" />
+              </svg>
+              Code sent to
+              <span className="font-semibold tabular-nums">{phoneMasked}</span>
+            </div>
 
-      {sending ? (
-        <p className="mt-8 text-sm text-text-body">Sending code…</p>
-      ) : initError ? (
-        <div className="mt-8 rounded-md border border-[#F5D08A] bg-[#FFF7E6] p-5 text-left">
-          <p className="text-sm text-text-title leading-[22px]">{initError}</p>
-          <button
-            type="button"
-            onClick={onSkip}
-            className="mt-4 rounded-xs bg-primary px-md py-3xs text-sm font-medium text-text-inverse hover:bg-opacity-90"
-          >
-            Continue without verifying
-          </button>
-        </div>
-      ) : (
-        <>
-          <p className="mt-8 text-sm text-text-title">
-            We&apos;ve sent a code to{" "}
-            <span className="font-semibold tabular-nums">{phoneMasked}</span>
-          </p>
-
-          <form onSubmit={verify} className="mt-4 mx-auto flex flex-col gap-4 max-w-[360px] text-left">
-            <FieldInput
+            <OtpCells
               value={otp}
-              onChange={(e) => {
-                setOtp(e.target.value.replace(/\D/g, "").slice(0, 6));
+              onChange={(v) => {
+                setOtp(v);
                 setError(null);
               }}
-              placeholder="Enter 6-digit code"
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              autoFocus
-              maxLength={6}
-              className="tracking-[0.3em] font-mono text-lg"
-              error={error ?? undefined}
+              error={!!error}
             />
-            <p className="text-xs text-text-muted">
-              MVP: any 6-digit code works (e.g. <span className="font-mono">123456</span>).
-            </p>
-            <div>
-              <button
-                type="submit"
-                disabled={verifying}
-                className="rounded-xs bg-primary px-md py-3xs text-sm font-medium text-text-inverse hover:bg-opacity-90 disabled:opacity-50"
-              >
-                {verifying ? "Verifying…" : claimMode ? "Verify & claim" : "Verify"}
-              </button>
+
+            {error ? (
+              <p className="text-center text-xs font-medium text-text-error">
+                {error}
+              </p>
+            ) : null}
+
+            <div className="space-y-3">
+              <PrimaryButton type="submit" disabled={verifying}>
+                {verifying
+                  ? "Verifying…"
+                  : claimMode
+                    ? "Verify & claim"
+                    : "Verify"}
+              </PrimaryButton>
+              <p className="text-center text-xs text-text-muted">
+                MVP: any 6-digit code works.{" "}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOtp(DEMO_CODE);
+                    setError(null);
+                  }}
+                  className="font-medium text-primary underline underline-offset-4"
+                >
+                  Use {DEMO_CODE}
+                </button>
+              </p>
             </div>
           </form>
-        </>
-      )}
+        )}
 
-      <div className="mt-14 pb-10">
-        <div className="border-t border-[#E6EEF3] pt-6 flex flex-col gap-2">
-          <button
-            type="button"
-            onClick={onSkip}
-            className="self-center text-sm font-medium text-text-title underline underline-offset-4"
-          >
+        <div className="mt-8 border-t border-neutral-border-soft pt-6">
+          <SecondaryButton onClick={onSkip}>
             {claimMode ? "Back to business details" : "Do this later"}
-          </button>
+          </SecondaryButton>
           {claimMode ? null : (
-            <p className="text-xs text-text-muted leading-5">
-              OTP often goes to your accountant. You can continue unverified and
-              we&apos;ll remind you on the dashboard.
+            <p className="mt-3 text-center text-xs leading-5 text-text-muted">
+              OTP often goes to your accountant. You can continue unverified
+              and we&apos;ll remind you on the dashboard.
             </p>
           )}
         </div>
       </div>
+    </StepCard>
+  );
+}
+
+/** Six-box one-time-code input. A hidden input does the typing, so paste and autofill still work. */
+function OtpCells({
+  value,
+  onChange,
+  error,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  error: boolean;
+}) {
+  const [focused, setFocused] = useState(false);
+  const activeIndex = Math.min(value.length, 5);
+
+  return (
+    <div className="relative mx-auto w-fit">
+      <div className="flex gap-2 sm:gap-3" aria-hidden>
+        {Array.from({ length: 6 }).map((_, i) => {
+          const isActive = focused && i === activeIndex;
+          const border = error
+            ? "border-text-error"
+            : isActive
+              ? "border-primary ring-4 ring-primary/15"
+              : value[i]
+                ? "border-primary-border-subtle"
+                : "border-neutral-border-soft";
+          return (
+            <div
+              key={i}
+              className={`grid h-14 w-11 place-items-center rounded-xl border bg-white font-mono text-2xl font-semibold text-text-title transition sm:w-12 ${border}`}
+            >
+              {value[i] ?? ""}
+            </div>
+          );
+        })}
+      </div>
+      <input
+        value={value}
+        onChange={(e) =>
+          onChange(e.target.value.replace(/\D/g, "").slice(0, 6))
+        }
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        inputMode="numeric"
+        autoComplete="one-time-code"
+        autoFocus
+        maxLength={6}
+        aria-label="6-digit code"
+        className="absolute inset-0 h-full w-full cursor-text opacity-0"
+      />
     </div>
   );
 }

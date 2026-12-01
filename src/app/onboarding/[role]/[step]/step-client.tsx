@@ -73,7 +73,8 @@ export function OnboardingStepClient() {
       gstDuplicate: false,
       noGst: true,
     });
-    router.push("/dashboard");
+    // No GST (or lookup failed): open the Company Details form empty so the user fills it in.
+    router.push("/dashboard/sections/company");
   }
 
   function handleNotMine() {

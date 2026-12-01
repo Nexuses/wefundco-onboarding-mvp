@@ -1,6 +1,12 @@
 "use client";
 
 import type { GstBusiness } from "@/lib/types";
+import {
+  Notice,
+  PrimaryButton,
+  SecondaryButton,
+  StepCard,
+} from "./StepCard";
 
 /** Screen 2 – "Is this you?" with the registry card and a duplicate check. */
 export function ConfirmBusiness({
@@ -17,89 +23,85 @@ export function ConfirmBusiness({
   onClaim: () => void;
 }) {
   const location = [business.city, business.state].filter(Boolean).join(", ");
+  const displayName = business.tradeName || business.legalName;
+  const initial = (displayName || "?").trim().charAt(0).toUpperCase();
 
   return (
-    <div className="w-full max-w-[768px] mx-auto text-center">
-      <h2 className="text-2xl font-semibold text-text-title tracking-[-0.48px] text-center">
-        Is this you?
-      </h2>
-      <p className="mt-2 text-sm font-medium text-text-body leading-[22px] text-center text-balance">
-        Confirm these registry details before we continue.
-      </p>
-
-      <div className="mt-8 rounded-md border border-neutral-border-soft bg-white p-6 shadow-[0_10px_14px_0_rgba(15,42,81,0.03)] text-left">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <p className="text-xs font-medium uppercase tracking-wider text-text-muted">
-              Trade name
-            </p>
-            <p className="mt-1 text-xl font-semibold text-text-title">
-              {business.tradeName || business.legalName}
-            </p>
+    <StepCard
+      title="Is this you?"
+      subtitle="Confirm these registry details before we continue."
+    >
+      <div className="mx-auto max-w-[520px] text-left">
+        {/* Registry card */}
+        <div className="overflow-hidden rounded-2xl border border-neutral-border-soft bg-white">
+          <div className="flex items-center gap-4 border-b border-neutral-border-soft bg-gradient-to-br from-primary-surface-Soft to-white p-5">
+            <div className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-primary text-lg font-semibold text-white shadow-[0_8px_18px_-8px_rgba(24,149,178,0.8)]">
+              {initial}
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-text-muted">
+                Trade name
+              </p>
+              <p className="truncate text-lg font-semibold text-text-title">
+                {displayName}
+              </p>
+            </div>
+            {business.status ? (
+              <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#E7F7EE] px-3 py-1 text-xs font-semibold text-[#0F7A43]">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#0F7A43]" />
+                {business.status}
+              </span>
+            ) : null}
           </div>
-          {business.status ? (
-            <span className="rounded-full bg-[#E7F7EE] px-3 py-1 text-xs font-semibold text-[#0F7A43]">
-              {business.status}
-            </span>
-          ) : null}
+
+          <dl className="grid gap-x-6 gap-y-5 p-5 sm:grid-cols-2">
+            <Detail label="Legal name" value={business.legalName} />
+            <Detail label="Business type" value={business.businessType} />
+            <Detail label="Location" value={location || "—"} />
+            <Detail label="GSTIN" value={business.gstin} mono />
+          </dl>
         </div>
 
-        <dl className="mt-5 grid gap-4 sm:grid-cols-2">
-          <Detail label="Legal name" value={business.legalName} />
-          <Detail label="Type" value={business.businessType} />
-          <Detail label="Location" value={location || "—"} />
-          <Detail label="GSTIN" value={business.gstin} mono />
-        </dl>
-      </div>
+        {isDuplicate ? (
+          <div className="mt-5">
+            <Notice tone="warn">
+              <p className="font-semibold">
+                This business is already on WeFundCo
+              </p>
+              <p className="mt-1">
+                If you own this business, verify with a GST code to claim the
+                account. Otherwise, contact support.
+              </p>
+            </Notice>
+          </div>
+        ) : null}
 
-      {isDuplicate ? (
-        <div className="mt-6 rounded-md border border-[#F5D08A] bg-[#FFF7E6] p-5 text-left">
-          <p className="text-sm font-semibold text-text-title">
-            This business is already on WeFundCo
-          </p>
-          <p className="mt-1 text-sm text-text-body leading-[22px]">
-            If you own this business, verify with a GST code to claim the
-            account. Otherwise, contact support.
-          </p>
-          <div className="mt-4 flex flex-wrap items-center gap-3">
-            <button
-              type="button"
-              onClick={onClaim}
-              className="rounded-xs bg-primary px-md py-3xs text-sm font-medium text-text-inverse hover:bg-opacity-90"
-            >
-              Verify to claim
-            </button>
+        <div className="mt-6 grid gap-3 sm:grid-cols-2">
+          <SecondaryButton onClick={onNotMine}>
+            Not mine — search again
+          </SecondaryButton>
+          {isDuplicate ? (
+            <PrimaryButton onClick={onClaim}>Verify to claim</PrimaryButton>
+          ) : (
+            <PrimaryButton onClick={onConfirm}>
+              Yes, continue <span aria-hidden>→</span>
+            </PrimaryButton>
+          )}
+        </div>
+
+        {isDuplicate ? (
+          <p className="mt-4 text-center text-sm text-text-body">
+            Need help?{" "}
             <a
               href="mailto:support@wefundco.com?subject=Access%20to%20my%20GST%20business"
-              className="text-sm font-medium text-primary underline underline-offset-4"
+              className="font-medium text-primary underline underline-offset-4"
             >
               Contact support
             </a>
-          </div>
-        </div>
-      ) : null}
-
-      <div className="mt-14 pb-10">
-        <div className="border-t border-[#E6EEF3] pt-6 flex items-center justify-between gap-3">
-          <button
-            type="button"
-            onClick={onNotMine}
-            className="rounded-xs border border-neutral-border-subtle bg-white px-md py-3xs text-sm font-medium text-text-title hover:bg-neutral-surface-subtle transition-colors"
-          >
-            Not mine — search again
-          </button>
-          {isDuplicate ? null : (
-            <button
-              type="button"
-              onClick={onConfirm}
-              className="rounded-xs bg-primary px-md py-3xs text-sm font-medium text-text-inverse hover:bg-opacity-90 transition-opacity"
-            >
-              Yes, continue
-            </button>
-          )}
-        </div>
+          </p>
+        ) : null}
       </div>
-    </div>
+    </StepCard>
   );
 }
 
@@ -113,12 +115,12 @@ function Detail({
   mono?: boolean;
 }) {
   return (
-    <div>
-      <dt className="text-xs font-medium uppercase tracking-wider text-text-muted">
+    <div className="min-w-0">
+      <dt className="text-[11px] font-semibold uppercase tracking-[0.12em] text-text-muted">
         {label}
       </dt>
       <dd
-        className={`mt-1 text-sm font-medium text-text-title break-words ${
+        className={`mt-1 break-words text-sm font-medium text-text-title ${
           mono ? "font-mono" : ""
         }`}
       >
