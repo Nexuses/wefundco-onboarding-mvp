@@ -62,7 +62,7 @@ export default function DashboardPage() {
                 Complete your profile
               </h2>
               <p className="mb-4 text-sm text-text-body">
-                Start with KYC — matches unlock after you save it.
+                Start with KYC - matches unlock after you save it.
               </p>
               <ProfileSectionCards role={role} />
             </div>
@@ -73,7 +73,7 @@ export default function DashboardPage() {
               </h2>
               <p className="text-sm text-text-body">
                 {kycDone
-                  ? "Demo cards — live matching comes from the main WeFundCo app."
+                  ? "Demo cards - live matching comes from the main WeFundCo app."
                   : "Finish KYC Details to see your matches here."}
               </p>
             </div>
@@ -128,17 +128,17 @@ export default function DashboardPage() {
               Profile summary
             </h3>
             <dl className="space-y-3 text-sm">
-              <Row label="Role" value={state.role || "—"} />
+              <Row label="Role" value={state.role || "-"} />
               <Row
                 label="Company"
-                value={state.companyName || state.entityName || "—"}
+                value={state.companyName || state.entityName || "-"}
               />
-              <Row label="Website" value={state.website || "—"} />
-              <Row label="GSTIN" value={state.gstin || "—"} />
+              <Row label="Website" value={state.website || "-"} />
+              <Row label="GSTIN" value={state.gstin || "-"} />
               <Row label="KYC" value={kycDone ? "Complete" : "Pending"} />
               <Row
                 label="Looking for"
-                value={(state.lookingFor || []).join(", ") || "—"}
+                value={(state.lookingFor || []).join(", ") || "-"}
               />
               <Row
                 label="Stage"
@@ -146,7 +146,7 @@ export default function DashboardPage() {
                   state.fundingStage ||
                   (state.investorStage || []).join(", ") ||
                   state.businessStage ||
-                  "—"
+                  "-"
                 }
               />
             </dl>

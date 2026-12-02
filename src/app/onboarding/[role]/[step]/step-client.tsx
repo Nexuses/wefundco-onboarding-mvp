@@ -1,15 +1,15 @@
 "use client";
 
 import { useParams, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useMemo } from "react";
+import { useEffect } from "react";
 import { OnboardingShell } from "@/components/onboarding/OnboardingShell";
+import type { BasicDetailsValues } from "@/components/onboarding/BasicDetails";
 import { FindBusiness } from "@/components/onboarding/FindBusiness";
 import { ConfirmBusiness } from "@/components/onboarding/ConfirmBusiness";
 import { VerifyOwnership } from "@/components/onboarding/VerifyOwnership";
 import {
   isValidRole,
   isValidStep,
-  onboardingConfig,
   profileFromGstBusiness,
   stepProgress,
   type OnboardingRole,
@@ -19,8 +19,8 @@ import { useOnboarding } from "@/lib/onboarding-store";
 import type { GstBusiness } from "@/lib/types";
 
 /**
- * 3-screen onboarding: find → confirm → verify.
- * Everything else (company, investment, documents, interests…) lives in the dashboard.
+ * Onboarding: find → confirm → verify (GST path).
+ * No GST: basic details form shows inline on find, then dashboard.
  */
 export function OnboardingStepClient() {
   const params = useParams();
@@ -35,26 +35,23 @@ export function OnboardingStepClient() {
   const step = stepParam as StepKey;
   const claimMode = searchParams.get("mode") === "claim";
 
-  const steps = useMemo(
-    () => (valid ? onboardingConfig[role] : []),
-    [valid, role],
-  );
-
-  // Each screen depends on data from the screen before it.
+  // "details" used to be a separate route - send those users back to find.
   const ready =
     hydrated &&
     valid &&
-    ((step === "find") ||
+    (step === "find" ||
+      step === "details" ||
       (step === "confirm" && !!state.gstBusiness) ||
       (step === "verify" && !!state.gstin));
 
   useEffect(() => {
     if (!hydrated) return;
     if (!valid) router.replace("/onboarding/start");
+    else if (step === "details") router.replace(`/onboarding/${role}/find`);
     else if (!ready) router.replace(`/onboarding/${role}/find`);
-  }, [hydrated, valid, ready, role, router]);
+  }, [hydrated, valid, ready, role, step, router]);
 
-  if (!ready) return null;
+  if (!ready || step === "details") return null;
 
   function handleFound(business: GstBusiness, duplicate: boolean) {
     patch({
@@ -65,16 +62,21 @@ export function OnboardingStepClient() {
     router.push(`/onboarding/${role}/confirm`);
   }
 
-  function handleNoGst() {
+  function handleNoGstContinue(values: BasicDetailsValues) {
     patch({
       gstin: undefined,
       gstBusiness: undefined,
       gstVerified: false,
       gstDuplicate: false,
       noGst: true,
+      companyName: values.companyName,
+      entityName: values.companyName,
+      city: values.city,
+      website: values.website || undefined,
+      displayName: values.contactName || state.displayName,
+      country: state.country || "India",
     });
-    // No GST (or lookup failed): open the Company Details form empty so the user fills it in.
-    router.push("/dashboard/sections/company");
+    router.push("/dashboard");
   }
 
   function handleNotMine() {
@@ -110,8 +112,14 @@ export function OnboardingStepClient() {
       {step === "find" ? (
         <FindBusiness
           initialQuery={state.gstin || ""}
+          initialBasics={{
+            companyName: state.companyName || state.entityName || "",
+            city: state.city || "",
+            website: state.website || "",
+            contactName: state.displayName || "",
+          }}
           onFound={handleFound}
-          onNoGst={handleNoGst}
+          onNoGstContinue={handleNoGstContinue}
         />
       ) : null}
 

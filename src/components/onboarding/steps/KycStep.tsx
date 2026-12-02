@@ -177,7 +177,7 @@ export function KycStep({
     return n / 2;
   }, [isIndia, registeredTaxId, aadhaarVerified, gstDone]);
 
-  // Documents are optional — identity/GST is enough to continue.
+  // Documents are optional - identity/GST is enough to continue.
   const canContinue = useMemo(() => {
     if (!isIndia) return registeredTaxId.trim().length >= 3;
     return aadhaarVerified || gstDone;
@@ -311,7 +311,7 @@ export function KycStep({
         KYC Details
       </h2>
       <p className="mt-2 text-sm font-medium leading-[22px] text-text-body">
-        Verify identity and GST. Company documents are optional — upload any
+        Verify identity and GST. Company documents are optional - upload any
         time.
       </p>
 
@@ -339,7 +339,7 @@ export function KycStep({
       <div className="mt-8 flex flex-col gap-2xbig">
         {isIndia ? (
           <>
-            {/* 1. Optional company documents — single uploader, multiple files */}
+            {/* 1. Optional company documents - single uploader, multiple files */}
             <div className="rounded-xs border border-neutral-border-soft bg-white p-md">
               <div className="mb-md flex flex-wrap items-center justify-between gap-2">
                 <div>
@@ -348,7 +348,7 @@ export function KycStep({
                     <span className="font-normal text-text-muted">(optional)</span>
                   </p>
                   <p className="mt-0.5 text-xs text-text-body">
-                    Upload any company documents. You can add multiple files —
+                    Upload any company documents. You can add multiple files -
                     not required to continue.
                   </p>
                 </div>
@@ -457,7 +457,7 @@ export function KycStep({
                     2. Aadhaar
                   </p>
                   <p className="mt-0.5 text-xs text-text-body">
-                    Verify once with DigiLocker — no extra upload needed.
+                    Verify once with DigiLocker - no extra upload needed.
                   </p>
                 </div>
                 <StatusPill
@@ -488,7 +488,7 @@ export function KycStep({
               )}
             </div>
 
-            {/* 3. GSTIN — full-width, proper stack */}
+            {/* 3. GSTIN - full-width, proper stack */}
             <div className="rounded-xs border border-neutral-border-soft bg-white p-md">
               <div className="mb-md flex flex-wrap items-center justify-between gap-2">
                 <div>
@@ -498,7 +498,7 @@ export function KycStep({
                   <p className="mt-0.5 text-xs text-text-body">
                     {hasGstDetails
                       ? "Review registry details. Change the GSTIN anytime to refresh."
-                      : "Paste a real GSTIN or use the demo — details update below."}
+                      : "Paste a real GSTIN or use the demo - details update below."}
                   </p>
                 </div>
                 <StatusPill

@@ -59,7 +59,7 @@ function StepMark({
   );
 }
 
-/** Profile section stepper — done / active / upcoming / locked. */
+/** Profile section stepper - done / active / upcoming / locked. */
 export function ProfileTabs({
   steps,
   active,

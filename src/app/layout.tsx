@@ -10,7 +10,7 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "WeFundCo — Onboarding",
+  title: "WeFundCo - Onboarding",
   description: "WeFundCo business onboarding demo with Surepass-style GST verification",
 };
 

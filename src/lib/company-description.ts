@@ -22,7 +22,7 @@ The startup is currently raising [Funding Amount] in exchange for [Enter equity 
 
   investor: `[Company Name] is an [Investor Type] based in [Country], operating through [Investment Entity, if applicable]. With a focus on early-stage investments, They typically invest between [Ticket Size Range] in startups across [Preferred Sectors], with a geographic interest in [Regions of Focus].
 
-Having backed ventures such as [Notable Portfolio Companies], [Company Name] brings expertise in [mention domain or strategic value—mentorship, GTM, operations, etc.]. They prefer a [Passive/Active] engagement style and are willing to offer [Advisory Support, e.g., mentoring, board involvement].
+Having backed ventures such as [Notable Portfolio Companies], [Company Name] brings expertise in [mention domain or strategic value-mentorship, GTM, operations, etc.]. They prefer a [Passive/Active] engagement style and are willing to offer [Advisory Support, e.g., mentoring, board involvement].
 
 [Company Name] is verified on the platform and has provided accreditation documents. Their average decision-making cycle is [Timeframe], and they are actively seeking high-potential opportunities aligned with their investment philosophy.`,
 
@@ -48,7 +48,7 @@ const ORANGE: Record<OnboardingRole, Record<string, string>> = {
   },
   investor: {
     "Investment Entity, if applicable": "investmentEntity",
-    "mention domain or strategic value—mentorship, GTM, operations, etc.":
+    "mention domain or strategic value-mentorship, GTM, operations, etc.":
       "strategicValue",
     "Passive/Active": "engagementStyle",
     "Advisory Support, e.g., mentoring, board involvement": "advisorySupport",

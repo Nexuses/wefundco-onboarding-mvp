@@ -3,12 +3,13 @@ import type { GstBusiness } from "./types";
 export type OnboardingRole = "startup" | "investor" | "vendor";
 
 /**
- * Onboarding wizard steps (3 short screens, then the dashboard).
- * find    – search by GSTIN or company name
- * confirm – "Is this you?" card with the registry details
- * verify  – GST OTP to prove ownership (skippable)
+ * Onboarding wizard steps (then the dashboard).
+ * find    - search by GSTIN or company name
+ * confirm - "Is this you?" card with the registry details
+ * verify  - GST OTP to prove ownership (skippable)
+ * details - no-GST path: basic company details, then dashboard
  */
-export type StepKey = "find" | "confirm" | "verify";
+export type StepKey = "find" | "confirm" | "verify" | "details";
 
 /** Dashboard profile sections (opened from the dashboard cards) */
 export type SectionKey =
@@ -46,7 +47,7 @@ export const isValidRole = (v: string): v is OnboardingRole =>
   v === "startup" || v === "investor" || v === "vendor";
 
 export const isValidStep = (v: string): v is StepKey =>
-  ["find", "confirm", "verify"].includes(v);
+  ["find", "confirm", "verify", "details"].includes(v);
 
 export const isValidSection = (v: string): v is SectionKey =>
   ["kyc", "company", "investment", "documents", "interests", "services", "media"].includes(

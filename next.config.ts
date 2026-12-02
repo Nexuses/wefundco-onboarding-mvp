@@ -10,6 +10,10 @@ const nextConfig: NextConfig = {
         protocol: "https",
         hostname: "assets.wefundco.com",
       },
+      {
+        protocol: "https",
+        hostname: "cdn-nexlink.s3.us-east-2.amazonaws.com",
+      },
     ],
   },
   turbopack: {

@@ -322,7 +322,7 @@ export function CompanyStep({
             ) : null}
             {gstVerified ? (
               <p className="text-xs font-medium text-[#10B981] mt-1">
-                Verified — review auto-filled fields, then complete the rest.
+                Verified - review auto-filled fields, then complete the rest.
               </p>
             ) : null}
           </div>

@@ -56,7 +56,7 @@ export async function POST(req: NextRequest) {
       userId: user.id,
       gstVerified,
       message: gstVerified
-        ? "You're in — GST verified."
+        ? "You're in - GST verified."
         : "You're in. Verify your GST anytime from the dashboard.",
     });
   } catch {

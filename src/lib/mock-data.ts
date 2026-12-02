@@ -160,7 +160,7 @@ export const MOCK_CIN_MAP: Record<string, MockCinRecord> = {
       { name: "Karan Shah", designation: "Director", din: "05678901" },
     ],
   },
-  // Wrong company — used to demo CIN mismatch
+  // Wrong company - used to demo CIN mismatch
   U74999MH2010PTC999888: {
     companyName: "SOME OTHER COMPANY PRIVATE LIMITED",
     cin: "U74999MH2010PTC999888",
@@ -205,7 +205,7 @@ export function findSignatories(cin: string): MockSignatory[] {
 
 /**
  * Sandbox fallback when Surepass GST is down / balance exhausted.
- * Known mock GSTINs only — no CIN / signatory autofill.
+ * Known mock GSTINs only - no CIN / signatory autofill.
  */
 export function demoBusinessForGstin(gstin: string): GstBusiness | null {
   const known = findByGstin(gstin);
@@ -224,5 +224,5 @@ export const DEMO_GSTIN_OPTIONS = Array.from(
   label: b.tradeName,
 }));
 
-/** Demo OTP — always accepts this code in mock mode. */
+/** Demo OTP - always accepts this code in mock mode. */
 export const MOCK_OTP = "123456";

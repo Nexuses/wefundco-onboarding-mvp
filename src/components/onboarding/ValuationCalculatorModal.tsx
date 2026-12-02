@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { BUSINESS_STAGES, STARTUP_SECTORS } from "@/lib/onboarding.config";
 import { SelectDropdown } from "./FormControls";
 
-// Demo-only score (1–10). The real calculation runs on the WeFundCo backend
+// Demo-only score (1-10). The real calculation runs on the WeFundCo backend
 // (saveStartupValuationCalculator in the Nuxt app), which this MVP does not call.
 const STAGE_SCORE: Record<string, number> = {
   Idea: 3,

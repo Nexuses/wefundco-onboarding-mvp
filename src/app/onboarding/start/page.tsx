@@ -115,9 +115,16 @@ export default function OnboardingStartPage() {
 
             <button
               type="button"
-              className="w-full text-sm font-medium text-primary border border-dashed border-primary-border-subtle rounded-xs px-md py-sm text-left"
+              className="flex w-full items-center gap-sm rounded-xs border border-dashed border-primary-border-subtle px-md py-sm text-left text-sm font-medium text-primary transition hover:bg-primary-surface-Soft/50"
             >
-              Verify LinkedIn Profile
+              <Image
+                src="https://cdn-nexlink.s3.us-east-2.amazonaws.com/LinkedIn_icon.svg_1796204523043_ev7n.webp"
+                alt=""
+                width={20}
+                height={20}
+                className="h-5 w-5 shrink-0"
+              />
+              Verify with LinkedIn
             </button>
 
             <button

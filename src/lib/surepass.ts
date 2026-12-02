@@ -365,7 +365,7 @@ export async function initGstOtp(gstin: string): Promise<{
     return localOtpFallback(gstin);
   }
 
-  // Init only — creates client_id and returns GST phone/email. Does not send OTP.
+  // Init only - creates client_id and returns GST phone/email. Does not send OTP.
   const init = await surepassPost<{
     data?: { client_id?: string; mobile?: string; email?: string };
   }>("/api/v1/corporate-otp/gstin/init", {
@@ -377,7 +377,7 @@ export async function initGstOtp(gstin: string): Promise<{
     // Sandbox balance / scope failures: keep onboarding unblocked with local OTP.
     if (isSurepassSandbox()) {
       console.warn(
-        "[surepass gstin/init] sandbox fallback — any 6-digit code will verify",
+        "[surepass gstin/init] sandbox fallback - any 6-digit code will verify",
         init.error,
       );
       return localOtpFallback(gstin);
@@ -414,7 +414,7 @@ export async function initGstOtp(gstin: string): Promise<{
 
 /**
  * Actually send the OTP. Surepass needs a separate generate-otp call per channel.
- * Mobile and email may get different codes — only the last generated channel's OTP works.
+ * Mobile and email may get different codes - only the last generated channel's OTP works.
  */
 export async function sendGstOtp(
   clientId: string,
@@ -437,7 +437,7 @@ export async function sendGstOtp(
 
   if (!gen.ok) {
     console.error("[surepass generate-otp]", channel, gen.status, gen.error);
-    // Sandbox often fails delivery / balance — still allow verify with any code.
+    // Sandbox often fails delivery / balance - still allow verify with any code.
     if (isSurepassSandbox()) {
       return { sent: true, channel };
     }
@@ -538,7 +538,7 @@ export async function cinDetails(
     };
   }
 
-  // Endpoint path to confirm with Surepass — using common corporate CIN path
+  // Endpoint path to confirm with Surepass - using common corporate CIN path
   const result = await surepassPost<Record<string, unknown>>(
     "/api/v1/corporate/company-details",
     { id_number: key },
@@ -577,7 +577,7 @@ export async function cinDetails(
   };
 }
 
-/** Corporate Signatory Details — demo until Surepass scope is enabled. */
+/** Corporate Signatory Details - demo until Surepass scope is enabled. */
 export async function signatoryDetails(
   cin: string,
 ): Promise<{
@@ -589,7 +589,7 @@ export async function signatoryDetails(
   const key = cin.trim().toUpperCase();
   await delay(250);
 
-  // Live Signatory is not scoped yet — always use demo registry for demos.
+  // Live Signatory is not scoped yet - always use demo registry for demos.
   const directors = findSignatories(key);
   if (!directors.length) {
     return {

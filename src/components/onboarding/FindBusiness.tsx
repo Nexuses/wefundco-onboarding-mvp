@@ -2,6 +2,10 @@
 
 import { useState } from "react";
 import type { GstBusiness, NameSearchMatch } from "@/lib/types";
+import {
+  BasicDetails,
+  type BasicDetailsValues,
+} from "./BasicDetails";
 import { DemoGstinPicker } from "./DemoGstinPicker";
 import { PrimaryButton, StepCard } from "./StepCard";
 
@@ -10,21 +14,25 @@ const NOT_FOUND =
 const FETCH_FAILED =
   "We couldn't fetch your details right now. Please fill them in, it takes a minute.";
 
-/** Screen 1 – find your business by GSTIN or company name. */
+/** Screen 1 - find your business by GSTIN or company name. */
 export function FindBusiness({
   initialQuery = "",
+  initialBasics,
   onFound,
-  onNoGst,
+  onNoGstContinue,
 }: {
   initialQuery?: string;
+  initialBasics?: Partial<BasicDetailsValues>;
   onFound: (business: GstBusiness, duplicate: boolean) => void;
-  onNoGst: () => void;
+  /** Called after the inline no-GST basic details form is submitted. */
+  onNoGstContinue: (values: BasicDetailsValues) => void;
 }) {
   const [query, setQuery] = useState(initialQuery);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [matches, setMatches] = useState<NameSearchMatch[]>([]);
   const [canFallback, setCanFallback] = useState(false);
+  const [showBasics, setShowBasics] = useState(false);
 
   function fail(message: string) {
     setError(message);
@@ -47,7 +55,6 @@ export function FindBusiness({
 
     setLoading(true);
     try {
-      // Consent line under the button counts as consent for this lookup.
       const res = await fetch("/api/search", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -96,6 +103,22 @@ export function FindBusiness({
     } finally {
       setLoading(false);
     }
+  }
+
+  if (showBasics) {
+    return (
+      <StepCard
+        title="Tell us a few basics"
+        subtitle="No GST is fine. Share a couple of details so we can set up your profile, then you'll land on the dashboard."
+      >
+        <BasicDetails
+          embedded
+          initial={initialBasics}
+          onBack={() => setShowBasics(false)}
+          onContinue={onNoGstContinue}
+        />
+      </StepCard>
+    );
   }
 
   return (
@@ -203,7 +226,7 @@ export function FindBusiness({
             </p>
             <button
               type="button"
-              onClick={onNoGst}
+              onClick={() => setShowBasics(true)}
               className="mt-2 text-sm font-medium text-primary underline underline-offset-4"
             >
               Fill in my details manually
@@ -218,7 +241,7 @@ export function FindBusiness({
         </div>
         <button
           type="button"
-          onClick={onNoGst}
+          onClick={() => setShowBasics(true)}
           className="mt-4 w-full text-center text-sm font-medium text-primary underline underline-offset-4"
         >
           I don&apos;t have a GST number

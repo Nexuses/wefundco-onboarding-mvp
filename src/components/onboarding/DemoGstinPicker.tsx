@@ -4,7 +4,7 @@ import { DEMO_GSTIN_OPTIONS } from "@/lib/mock-data";
 
 const DEMO = DEMO_GSTIN_OPTIONS[0];
 
-/** Single demo GSTIN chip — real GSTINs can still be typed in the field above. */
+/** Single demo GSTIN chip - real GSTINs can still be typed in the field above. */
 export function DemoGstinPicker({
   onPick,
   disabled,

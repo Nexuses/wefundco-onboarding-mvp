@@ -2,7 +2,6 @@
 
 import { useState, type ReactNode } from "react";
 import { Sidebar } from "@/components/layout/Sidebar";
-import { SidebarUserCard } from "@/components/layout/SidebarUserCard";
 import type { OnboardingRole } from "@/lib/onboarding.config";
 import { ProfileLayoutContext } from "./ProfileLayoutContext";
 
@@ -95,27 +94,17 @@ export function ProfileShell({
           </div>
         </main>
 
-        <div className="fixed inset-x-0 bottom-0 z-40">
-          <div className="flex min-h-[72px] items-stretch">
-            {/* Continues sidebar: same solid bg, no frosted footer look */}
-            <div className="relative z-10 hidden w-[260px] shrink-0 items-center border-r border-neutral-border-soft bg-white px-4 lg:flex">
-              <SidebarUserCard compact />
-            </div>
-            <div className="min-w-0 flex-1 border-t border-neutral-border-soft bg-white shadow-[0_-4px_20px_rgba(26,40,62,0.06)]">
-              <div className="h-full w-full lg:px-big xl:px-xl">
-                <div className="flex h-full min-h-[72px] items-center px-big">
-                  <div className="grid w-full grid-cols-12 items-center lg:gap-2 2xl:gap-6">
-                    <div
-                      ref={setFooterEl}
-                      className="col-span-12 flex items-center justify-between lg:col-span-8 lg:pr-6"
-                    />
-                    <div
-                      ref={setSaveEl}
-                      className="hidden items-center justify-end lg:col-span-4 lg:flex lg:pl-4"
-                    />
-                  </div>
-                </div>
-              </div>
+        <div className="fixed inset-x-0 bottom-0 z-40 h-[72px] border-t border-neutral-border-soft bg-white shadow-[0_-4px_20px_rgba(26,40,62,0.06)] lg:left-[260px]">
+          <div className="flex h-full items-center px-big xl:px-xl">
+            <div className="grid w-full grid-cols-12 items-center lg:gap-2 2xl:gap-6">
+              <div
+                ref={setFooterEl}
+                className="col-span-12 flex items-center justify-between lg:col-span-8 lg:pr-6"
+              />
+              <div
+                ref={setSaveEl}
+                className="hidden items-center justify-end lg:col-span-4 lg:flex lg:pl-4"
+              />
             </div>
           </div>
         </div>

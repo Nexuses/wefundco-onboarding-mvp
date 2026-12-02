@@ -13,10 +13,10 @@ Open [http://localhost:3000](http://localhost:3000) → redirects to `/onboardin
 
 ## Demo path
 
-1. **Start** — country + role (Startup / Investor / Vendor)  
-2. **Complete profile hub** — same card slider; only Company Details is active  
-3. **Company** — GSTIN Verify (mock Surepass) → OTP modal (any code) → autofill  
-4. Role steps — looking-for / fundraising | funding | services  
+1. **Start** - country + role (Startup / Investor / Vendor)  
+2. **Complete profile hub** - same card slider; only Company Details is active  
+3. **Company** - GSTIN Verify (mock Surepass) → OTP modal (any code) → autofill  
+4. Role steps - looking-for / fundraising | funding | services  
 5. **Done** → **Dashboard** (sidebar + matches + profile summary)
 
 ### Demo GSTIN

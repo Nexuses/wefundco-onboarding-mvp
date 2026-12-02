@@ -12,7 +12,7 @@ const INIT_FAILED =
   "We couldn't send the verification code right now. You can continue and verify later.";
 const ANY_CODE = "123456";
 
-/** Screen 3 – prove you control the GST contact with a code. Can be skipped. */
+/** Screen 3 - prove you control the GST contact with a code. Can be skipped. */
 export function VerifyOwnership({
   gstin,
   phoneMasked: initialPhone,
@@ -43,7 +43,7 @@ export function VerifyOwnership({
         const res = await fetch("/api/otp/init", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          // Phone only — sandbox rarely delivers SMS, so any 6-digit code works.
+          // Phone only - sandbox rarely delivers SMS, so any 6-digit code works.
           body: JSON.stringify({ gstin, channel: "mobile" }),
         });
         const data = await res.json();

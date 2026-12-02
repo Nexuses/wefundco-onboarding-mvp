@@ -8,7 +8,7 @@ import {
   StepCard,
 } from "./StepCard";
 
-/** Screen 2 – "Is this you?" with the registry card and a duplicate check. */
+/** Screen 2 - "Is this you?" with the registry card and a duplicate check. */
 export function ConfirmBusiness({
   business,
   isDuplicate,
@@ -57,7 +57,7 @@ export function ConfirmBusiness({
           <dl className="grid gap-x-6 gap-y-5 p-5 sm:grid-cols-2">
             <Detail label="Legal name" value={business.legalName} />
             <Detail label="Business type" value={business.businessType} />
-            <Detail label="Location" value={location || "—"} />
+            <Detail label="Location" value={location || "-"} />
             <Detail label="GSTIN" value={business.gstin} mono />
           </dl>
         </div>
@@ -78,7 +78,7 @@ export function ConfirmBusiness({
 
         <div className="mt-6 grid gap-3 sm:grid-cols-2">
           <SecondaryButton onClick={onNotMine}>
-            Not mine — search again
+            Not mine - search again
           </SecondaryButton>
           {isDuplicate ? (
             <PrimaryButton onClick={onClaim}>Verify to claim</PrimaryButton>
