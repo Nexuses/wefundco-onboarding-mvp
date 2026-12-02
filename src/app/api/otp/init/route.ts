@@ -1,5 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
-import { initGstOtp, sendGstOtp, type OtpChannel } from "@/lib/surepass";
+import {
+  initGstOtp,
+  isSurepassSandbox,
+  sendGstOtp,
+  type OtpChannel,
+} from "@/lib/surepass";
 
 export async function POST(req: NextRequest) {
   try {
@@ -50,6 +55,7 @@ export async function POST(req: NextRequest) {
       hasEmail: result.hasEmail,
       channel: sentChannel,
       sendError,
+      sandbox: isSurepassSandbox(),
     });
   } catch {
     return NextResponse.json(

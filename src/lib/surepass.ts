@@ -21,6 +21,11 @@ function hasLiveToken(): boolean {
   return Boolean(process.env.SUREPASS_TOKEN);
 }
 
+/** Sandbox often returns otp_sent:true without delivering real SMS/email. */
+export function isSurepassSandbox(): boolean {
+  return /sandbox/i.test(SUREPASS_BASE);
+}
+
 async function surepassPost<T>(
   path: string,
   body: Record<string, unknown>,
@@ -384,16 +389,23 @@ export async function sendGstOtp(
 export async function submitGstOtp(
   clientId: string,
   otp: string,
-): Promise<{ verified: boolean; error?: string }> {
+): Promise<{ verified: boolean; error?: string; sandbox?: boolean }> {
   if (!otp.trim()) {
     return { verified: false, error: "Enter the verification code to continue." };
   }
 
-  // Offline / no token: accept any non-empty OTP.
-  if (!hasLiveToken()) {
+  // No token, or Surepass sandbox: delivery is unreliable, so any 6-digit code works.
+  if (!hasLiveToken() || isSurepassSandbox()) {
     await delay(200);
+    if (otp.replace(/\D/g, "").length < 6) {
+      return {
+        verified: false,
+        error: "Enter the 6-digit code to continue.",
+        sandbox: isSurepassSandbox(),
+      };
+    }
     if (clientId) clearOtpSession(clientId);
-    return { verified: true };
+    return { verified: true, sandbox: isSurepassSandbox() };
   }
 
   const result = await surepassPost<{
@@ -410,7 +422,7 @@ export async function submitGstOtp(
       verified: false,
       error:
         result.error ||
-        "That code doesn't match. Check the SMS and try again.",
+        "That code doesn't match. Check the SMS/email and try again.",
     };
   }
 
@@ -421,7 +433,7 @@ export async function submitGstOtp(
   if (!verified) {
     return {
       verified: false,
-      error: "That code doesn't match. Check the SMS and try again.",
+      error: "That code doesn't match. Check the SMS/email and try again.",
     };
   }
 

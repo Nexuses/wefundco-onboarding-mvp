@@ -40,6 +40,7 @@ export function VerifyOwnership({
   const [error, setError] = useState<string | null>(null);
   const [verifying, setVerifying] = useState(false);
   const [sentNote, setSentNote] = useState<string | null>(null);
+  const [sandbox, setSandbox] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -60,6 +61,7 @@ export function VerifyOwnership({
           return;
         }
         setClientId(data.clientId);
+        setSandbox(Boolean(data.sandbox));
         setPhoneMasked(data.phoneMasked || "");
         setEmailMasked(data.emailMasked || "");
         setHasMobile(Boolean(data.hasMobile ?? data.phoneMasked));
@@ -108,6 +110,7 @@ export function VerifyOwnership({
         setError(data.error ?? INIT_FAILED);
         return;
       }
+      if (data.sandbox) setSandbox(true);
       setOtp("");
       setSentNote(
         next === "email"
@@ -206,6 +209,16 @@ export function VerifyOwnership({
               </p>
               {sentNote ? (
                 <p className="text-xs font-medium text-primary">{sentNote}</p>
+              ) : null}
+              {sandbox ? (
+                <Notice tone="warn">
+                  Surepass sandbox often does not deliver real SMS/email even
+                  when it says the code was sent. Enter any 6-digit code (e.g.
+                  123456) to continue. For real delivery, switch{" "}
+                  <span className="font-mono">SUREPASS_BASE_URL</span> to
+                  production (<span className="font-mono">kyc-api.surepass.io</span>
+                  ) with a live token.
+                </Notice>
               ) : null}
             </div>
 

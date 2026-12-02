@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { sendGstOtp, type OtpChannel } from "@/lib/surepass";
+import { isSurepassSandbox, sendGstOtp, type OtpChannel } from "@/lib/surepass";
 
 /** Resend / switch channel: generate-otp for mobile or email. */
 export async function POST(req: NextRequest) {
@@ -32,7 +32,11 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    return NextResponse.json({ sent: true, channel: result.channel });
+    return NextResponse.json({
+      sent: true,
+      channel: result.channel,
+      sandbox: isSurepassSandbox(),
+    });
   } catch {
     return NextResponse.json(
       {
