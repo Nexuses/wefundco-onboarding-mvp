@@ -9,12 +9,7 @@ import {
 } from "@/lib/onboarding.config";
 import { useOnboarding } from "@/lib/onboarding-store";
 import type { GstBusiness } from "@/lib/types";
-import {
-  countOcrFields,
-  fillEmptyFields,
-  ocrDocuments,
-  type OcrFields,
-} from "@/lib/doc-ocr";
+import { applyDocOcrToProfile } from "@/lib/apply-doc-ocr";
 import { DemoGstinPicker } from "../DemoGstinPicker";
 import { OnboardingFooter } from "../OnboardingFooter";
 import { FieldInput, FieldLabel } from "../FormControls";
@@ -221,107 +216,26 @@ export function KycStep({
     return b;
   }
 
-  function applyPartialOcr(fields: OcrFields, currentGstin: string) {
-    const filled = fillEmptyFields(
-      {
-        gstin: currentGstin.trim() || undefined,
-        pan: business?.pan || state.pan,
-        cin: state.cin,
-        legalName: business?.legalName || state.entityName || state.companyName,
-        tradeName: business?.tradeName || state.companyName,
-        address: business?.address || state.address,
-        email: state.email,
-        phone: business?.phoneMasked || state.phoneMasked,
-        aadhaar: state.aadhaar,
-      },
-      fields,
-    );
-
-    if (Object.keys(filled).length === 0) return filled;
-
-    const nextGstin = (filled.gstin || currentGstin || "").toUpperCase();
-    if (filled.gstin) setGstin(nextGstin);
-
-    // Seed a details card from the document when registry isn't loaded yet.
-    if (!business && (filled.legalName || filled.tradeName || filled.pan || nextGstin)) {
-      setBusiness({
-        gstin: nextGstin,
-        legalName: filled.legalName || filled.tradeName || "",
-        tradeName: filled.tradeName || filled.legalName || "",
-        businessType: "Other",
-        city: "",
-        state: "",
-        pan: filled.pan || (nextGstin ? nextGstin.slice(2, 12) : ""),
-        status: "From document",
-        phoneMasked: filled.phone || "",
-        emailMasked: filled.email,
-        address: filled.address,
-        cin: filled.cin,
-      });
-      setGstSource("From uploaded document");
-      setGstVerified(false);
-    }
-
-    patch({
-      ...(filled.pan ? { pan: filled.pan } : {}),
-      ...(filled.cin ? { cin: filled.cin } : {}),
-      ...(filled.legalName
-        ? { entityName: filled.legalName, companyName: filled.legalName }
-        : {}),
-      ...(filled.tradeName ? { companyName: filled.tradeName } : {}),
-      ...(filled.address ? { address: filled.address } : {}),
-      ...(filled.email ? { email: filled.email } : {}),
-      ...(filled.phone ? { phoneMasked: filled.phone } : {}),
-      ...(filled.aadhaar ? { aadhaar: filled.aadhaar } : {}),
-      ...(filled.gstin ? { gstin: filled.gstin } : {}),
-    } as Partial<OnboardingData>);
-
-    return filled;
-  }
-
-  async function applyOcrFromFiles(files: File[], currentGstin: string) {
-    // Any document is fine - we only pull empty KYC fields we still need.
+  async function applyOcrFromFiles(files: File[]) {
     if (files.length === 0) return;
 
     setOcrScanning(true);
     setDocHint("Reading document for GST / company details…");
     try {
-      const fields = await ocrDocuments(files);
-      if (countOcrFields(fields) === 0) {
-        setDocHint(
-          "Document saved. No GST or company details found - fill them below if needed.",
-        );
-        return;
+      const result = await applyDocOcrToProfile(files, state);
+      if (Object.keys(result.patch).length > 0) {
+        patch(result.patch);
       }
-
-      const filled = applyPartialOcr(fields, currentGstin);
-      const gstinToFetch = (filled.gstin || "").toUpperCase();
-
-      if (gstinToFetch && !currentGstin.trim()) {
-        setDocHint(`Found GSTIN ${gstinToFetch} - fetching registry details…`);
-        try {
-          await lookupGstin(gstinToFetch, {
-            verified: false,
-            source: "From uploaded document",
-          });
-          setDocHint(
-            "Pulled details from your document. Review GST below.",
-          );
-          return;
-        } catch {
-          setDocHint(
-            `Found GSTIN ${gstinToFetch}. Verify it below to load full registry details.`,
-          );
-          return;
-        }
+      if (result.business) {
+        setBusiness(result.business);
+        setGstin(result.business.gstin || result.filled.gstin || gstin);
+        setGstVerified(Boolean(result.patch.gstVerified));
+        setGstSource("From uploaded document");
+        setGstError("");
+      } else if (result.filled.gstin) {
+        setGstin(result.filled.gstin.toUpperCase());
       }
-
-      const n = countOcrFields(filled);
-      setDocHint(
-        n > 0
-          ? `Filled ${n} empty field${n === 1 ? "" : "s"} from your document.`
-          : "Document saved. Needed fields were already filled.",
-      );
+      setDocHint(result.message);
     } catch {
       setDocHint(
         "Document saved. Could not read details - enter GSTIN manually if needed.",
@@ -363,7 +277,7 @@ export function KycStep({
     setDocs(next);
     patch({ documents: next });
     if (added > 0) {
-      void applyOcrFromFiles(accepted, gstin);
+      void applyOcrFromFiles(accepted);
     }
   }
 

@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useRef, useState } from "react";
+import { applyDocOcrToProfile } from "@/lib/apply-doc-ocr";
 import type { UploadedDoc } from "@/lib/onboarding.config";
 import { useOnboarding } from "@/lib/onboarding-store";
 import { OnboardingFooter } from "../OnboardingFooter";
@@ -45,14 +46,37 @@ export function DocumentsStep({
   const { state, patch } = useOnboarding();
   const [docs, setDocs] = useState<UploadedDoc[]>(state.documents || []);
   const [error, setError] = useState("");
+  const [hint, setHint] = useState("");
+  const [scanning, setScanning] = useState(false);
   const [dragging, setDragging] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
+  async function runOcr(files: File[]) {
+    if (!files.length) return;
+    setScanning(true);
+    setHint("Reading document for company / GST details…");
+    try {
+      const result = await applyDocOcrToProfile(files, state);
+      if (Object.keys(result.patch).length > 0) {
+        patch(result.patch);
+      }
+      setHint(result.message);
+    } catch {
+      setHint(
+        "Document saved. Could not read details automatically - update KYC or Company manually.",
+      );
+    } finally {
+      setScanning(false);
+    }
+  }
+
   function addFiles(files: FileList | File[]) {
     setError("");
+    setHint("");
     const list = Array.from(files);
     const existing = new Set(docs.map((d) => d.name.toLowerCase()));
     const next: UploadedDoc[] = [...docs];
+    const accepted: File[] = [];
 
     for (const file of list) {
       if (file.size > 5 * 1024 * 1024) {
@@ -70,12 +94,18 @@ export function DocumentsStep({
         dateLabel: todayLabel(),
       });
       existing.add(file.name.toLowerCase());
+      accepted.push(file);
     }
     setDocs(next);
+    patch({ documents: next });
+    if (accepted.length > 0) void runOcr(accepted);
   }
 
   function removeDoc(id: string) {
-    setDocs((prev) => prev.filter((d) => d.id !== id));
+    const next = docs.filter((d) => d.id !== id);
+    setDocs(next);
+    patch({ documents: next });
+    if (next.length === 0) setHint("");
   }
 
   return (
@@ -84,7 +114,8 @@ export function DocumentsStep({
         {title}
       </h2>
       <p className="mt-2 text-sm font-medium text-text-body leading-[22px]">
-        {subtitle}
+        {subtitle} Empty GST / company fields autofill from the file when we can
+        read them.
       </p>
 
       <div className="mt-8 space-y-3">
@@ -122,10 +153,12 @@ export function DocumentsStep({
             />
             <div className="text-left">
               <div className="text-sm font-medium text-text-title">
-                Drop files here or click to upload.
+                {scanning
+                  ? "Fetching details from document…"
+                  : "Drop files here or click to upload."}
               </div>
               <div className="mt-0.5 text-xs text-text-body">
-                PDF, JPG, PNG or SVG (max. 5MB)
+                Any document · PDF, JPG, PNG or DOC (max. 5MB)
               </div>
             </div>
           </div>
@@ -134,7 +167,7 @@ export function DocumentsStep({
             type="file"
             multiple
             className="hidden"
-            accept=".doc,.docx,.pdf,.jpg,.jpeg,.png,.svg"
+            accept=".doc,.docx,.pdf,.jpg,.jpeg,.png,.svg,image/*,application/pdf"
             onChange={(e) => {
               if (e.target.files?.length) addFiles(e.target.files);
               e.target.value = "";
@@ -142,6 +175,9 @@ export function DocumentsStep({
           />
         </div>
         {error ? <p className="text-xs text-red-600">{error}</p> : null}
+        {hint ? (
+          <p className="text-xs font-medium text-primary">{hint}</p>
+        ) : null}
       </div>
 
       <div className="mt-4 space-y-4">

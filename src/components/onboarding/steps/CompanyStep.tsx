@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import type { OnboardingRole } from "@/lib/onboarding.config";
 import {
   BUSINESS_STAGES,
@@ -78,6 +78,41 @@ export function CompanyStep({
   const [otpClientId, setOtpClientId] = useState<string | null>(null);
   const [phoneMasked, setPhoneMasked] = useState(state.phoneMasked || "•••••••••");
   const [pending, startPending] = useTransition();
+
+  // Keep form in sync when KYC / Documents OCR fills the shared profile store.
+  useEffect(() => {
+    if (state.gstin && state.gstin !== gstin) setGstin(state.gstin.toUpperCase());
+    if (state.companyName && state.companyName !== companyName) {
+      setCompanyName(state.companyName);
+    }
+    if (state.entityName && state.entityName !== entityName) {
+      setEntityName(state.entityName);
+    }
+    if (state.city && state.city !== city) setCity(state.city);
+    if (state.website && state.website !== website) setWebsite(state.website);
+    if (state.phoneMasked && state.phoneMasked !== phoneMasked) {
+      setPhoneMasked(state.phoneMasked);
+    }
+    if (state.natureOfEntity && state.natureOfEntity !== natureOfEntity) {
+      setNatureOfEntity(state.natureOfEntity);
+    }
+    if (state.foundingYear && state.foundingYear !== foundingYear) {
+      setFoundingYear(state.foundingYear);
+    }
+    if (state.founders?.length) setFounders(state.founders);
+    if (typeof state.gstVerified === "boolean") setGstVerified(state.gstVerified);
+  }, [
+    state.gstin,
+    state.companyName,
+    state.entityName,
+    state.city,
+    state.website,
+    state.phoneMasked,
+    state.natureOfEntity,
+    state.foundingYear,
+    state.founders,
+    state.gstVerified,
+  ]);
 
   const gstFormatError = useMemo(() => {
     if (!gstin) return "";

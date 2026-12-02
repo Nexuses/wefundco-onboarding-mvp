@@ -1,4 +1,4 @@
-/** Extract only the KYC / company fields we need from any uploaded document. */
+/** Extract KYC / company fields from any uploaded document. */
 
 const GSTIN_RE =
   /\b([0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z])\b/gi;
@@ -6,8 +6,7 @@ const PAN_RE = /\b([A-Z]{5}[0-9]{4}[A-Z])\b/g;
 const CIN_RE =
   /\b([UL][0-9]{5}[A-Z]{2}[0-9]{4}[A-Z]{3}[0-9]{6})\b/gi;
 const EMAIL_RE = /\b([A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,})\b/gi;
-const PHONE_RE =
-  /(?:\+91[\s-]*)?(?:\b0)?([6-9][0-9]{9})\b/g;
+const PHONE_RE = /(?:\+91[\s-]*)?(?:\b0)?([6-9][0-9]{9})\b/g;
 const AADHAAR_RE = /\b([0-9]{4}[\s-]?[0-9]{4}[\s-]?[0-9]{4})\b/g;
 
 export type OcrFields = {
@@ -20,6 +19,8 @@ export type OcrFields = {
   email?: string;
   phone?: string;
   aadhaar?: string;
+  city?: string;
+  state?: string;
 };
 
 function cleanName(raw: string): string {
@@ -58,17 +59,18 @@ export function parseBusinessFields(text: string): OcrFields {
     .replace(/[ \t]+/g, " ")
     .replace(/\u00a0/g, " ");
   const fields: OcrFields = {};
+  const upper = normalized.toUpperCase();
 
-  const gstin = firstMatch(normalized.toUpperCase(), GSTIN_RE);
+  const gstin = firstMatch(upper, GSTIN_RE);
   if (gstin) fields.gstin = gstin;
 
-  const pans = [...normalized.toUpperCase().matchAll(PAN_RE)]
+  const pans = [...upper.matchAll(PAN_RE)]
     .map((m) => m[1])
     .filter((p) => !fields.gstin || !fields.gstin.includes(p));
   if (pans[0]) fields.pan = pans[0];
   else if (fields.gstin) fields.pan = fields.gstin.slice(2, 12);
 
-  const cin = firstMatch(normalized.toUpperCase(), CIN_RE);
+  const cin = firstMatch(upper, CIN_RE);
   if (cin) fields.cin = cin;
 
   const email = firstMatch(normalized, EMAIL_RE);
@@ -113,11 +115,12 @@ export function parseBusinessFields(text: string): OcrFields {
     "Office Address",
     "Address",
   ]);
+  fields.city = labeledValue(normalized, ["City", "District"]);
+  fields.state = labeledValue(normalized, ["State", "State / UT", "State/UT"]);
 
   return fields;
 }
 
-/** Merge OCR results - first non-empty value wins per field. */
 export function mergeOcrFields(...parts: OcrFields[]): OcrFields {
   const out: OcrFields = {};
   for (const part of parts) {
@@ -133,7 +136,7 @@ export function countOcrFields(fields: OcrFields): number {
     .length;
 }
 
-/** Extract readable strings from a PDF / binary buffer. */
+/** Fallback: scan raw PDF bytes for embedded ASCII / UTF-16 text. */
 export function extractTextFromPdfBuffer(buffer: ArrayBuffer): string {
   const raw = new TextDecoder("latin1").decode(buffer);
   const parts: string[] = [];
@@ -150,18 +153,6 @@ export function extractTextFromPdfBuffer(buffer: ArrayBuffer): string {
     if (/[A-Za-z0-9]{2,}/.test(inner)) parts.push(inner);
   }
 
-  for (const m of raw.matchAll(/<([0-9A-Fa-f\s]{4,})>/g)) {
-    const hex = m[1].replace(/\s+/g, "");
-    if (hex.length % 2 !== 0) continue;
-    let s = "";
-    for (let i = 0; i < hex.length; i += 2) {
-      const code = parseInt(hex.slice(i, i + 2), 16);
-      if (code >= 32 && code < 127) s += String.fromCharCode(code);
-    }
-    if (s.length >= 3) parts.push(s);
-  }
-
-  // UTF-16BE style text sometimes used in PDFs (null-padded ASCII).
   let utf16 = "";
   const bytes = new Uint8Array(buffer);
   for (let i = 0; i + 1 < bytes.length; i += 2) {
@@ -175,6 +166,60 @@ export function extractTextFromPdfBuffer(buffer: ArrayBuffer): string {
   if (utf16.length >= 3) parts.push(utf16);
 
   parts.push(raw.replace(/[^\x20-\x7E\n\r]/g, " "));
+  return parts.join("\n");
+}
+
+async function loadPdfjs() {
+  const pdfjs = await import("pdfjs-dist");
+  // CDN worker matched to the installed pdfjs version (reliable in Next/Turbopack).
+  pdfjs.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`;
+  return pdfjs;
+}
+
+async function extractTextWithPdfjs(file: File): Promise<string> {
+  const pdfjs = await loadPdfjs();
+  const data = new Uint8Array(await file.arrayBuffer());
+  const doc = await pdfjs.getDocument({ data }).promise;
+  const parts: string[] = [];
+  const max = Math.min(doc.numPages, 4);
+  for (let i = 1; i <= max; i += 1) {
+    const page = await doc.getPage(i);
+    const content = await page.getTextContent();
+    const line = content.items
+      .map((item) => ("str" in item ? String(item.str) : ""))
+      .filter(Boolean)
+      .join(" ");
+    if (line.trim()) parts.push(line);
+  }
+  return parts.join("\n");
+}
+
+async function ocrPdfPages(file: File): Promise<string> {
+  const pdfjs = await loadPdfjs();
+  const data = new Uint8Array(await file.arrayBuffer());
+  const doc = await pdfjs.getDocument({ data }).promise;
+  const { createWorker } = await import("tesseract.js");
+  const worker = await createWorker("eng");
+  const parts: string[] = [];
+  try {
+    const max = Math.min(doc.numPages, 2);
+    for (let i = 1; i <= max; i += 1) {
+      const page = await doc.getPage(i);
+      const viewport = page.getViewport({ scale: 2 });
+      const canvas = document.createElement("canvas");
+      canvas.width = viewport.width;
+      canvas.height = viewport.height;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) continue;
+      await page.render({ canvasContext: ctx, viewport, canvas }).promise;
+      const {
+        data: { text },
+      } = await worker.recognize(canvas);
+      if (text?.trim()) parts.push(text);
+    }
+  } finally {
+    await worker.terminate();
+  }
   return parts.join("\n");
 }
 
@@ -212,19 +257,24 @@ export async function ocrDocument(file: File): Promise<{
   let text = "";
 
   if (isPdf(file)) {
-    text = extractTextFromPdfBuffer(await file.arrayBuffer());
-    // Scanned PDFs often have no text layer - fall back to OCR on the bytes as image when empty.
+    const buffer = await file.arrayBuffer();
+    // 1) pdf.js text layer  2) raw byte scan  3) page-render OCR for scans
+    try {
+      text = await extractTextWithPdfjs(file);
+    } catch {
+      text = "";
+    }
+    text = `${text}\n${extractTextFromPdfBuffer(buffer)}`;
     if (countOcrFields(parseBusinessFields(text)) === 0) {
       try {
-        text = `${text}\n${await extractTextFromImage(file)}`;
+        text = `${text}\n${await ocrPdfPages(file)}`;
       } catch {
-        // Keep PDF text pass even if image OCR fails.
+        // Keep whatever text we already have.
       }
     }
   } else if (isImage(file)) {
     text = await extractTextFromImage(file);
   } else {
-    // doc/docx/other: best-effort binary scan for GSTIN / PAN / labels.
     text = extractTextFromPdfBuffer(await file.arrayBuffer());
   }
 
@@ -245,10 +295,14 @@ export async function ocrDocuments(files: File[]): Promise<OcrFields> {
   return mergeOcrFields(...parts);
 }
 
-/** Merge OCR values into existing form values - never overwrite filled fields. */
+/**
+ * Merge OCR into current values.
+ * Pass `force` keys to overwrite soft values (e.g. basic no-GST company name).
+ */
 export function fillEmptyFields<T extends Record<string, string | undefined>>(
   current: T,
   ocr: OcrFields,
+  force: Array<keyof T> = [],
 ): Partial<T> {
   const next: Partial<T> = {};
   const map: Array<[keyof OcrFields, keyof T]> = [
@@ -261,11 +315,15 @@ export function fillEmptyFields<T extends Record<string, string | undefined>>(
     ["email", "email" as keyof T],
     ["phone", "phone" as keyof T],
     ["aadhaar", "aadhaar" as keyof T],
+    ["city", "city" as keyof T],
+    ["state", "state" as keyof T],
   ];
+  const forceSet = new Set(force);
   for (const [from, to] of map) {
     const existing = String(current[to] ?? "").trim();
     const incoming = ocr[from];
-    if (!existing && incoming) {
+    if (!incoming) continue;
+    if (!existing || forceSet.has(to)) {
       (next as Record<string, string>)[to as string] = incoming;
     }
   }
