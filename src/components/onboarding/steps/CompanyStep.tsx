@@ -648,7 +648,7 @@ export function CompanyStep({
               </p>
             ) : (
               <p className="text-xs font-medium text-text-muted mt-3 leading-4">
-                Enter the 6-digit code sent to the phone on your GST record.
+                Any 6-digit code works (e.g. 123456).
               </p>
             )}
 
