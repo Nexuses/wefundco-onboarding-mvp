@@ -37,6 +37,11 @@ export function SectionClient() {
   const companyIdx = steps.indexOf("company");
   const isLocked = (k: SectionKey) =>
     companyIdx >= 0 && steps.indexOf(k) > companyIdx && !state.companySaved;
+  const isDone = (k: SectionKey) => {
+    if (k === "kyc") return Boolean(state.kycSaved);
+    if (k === "company") return Boolean(state.companySaved);
+    return false;
+  };
 
   const locked = allowed && isLocked(section as SectionKey);
 
@@ -68,7 +73,14 @@ export function SectionClient() {
       isFirst={isFirst}
       isLast={isLast}
       onPrev={goPrev}
-      tabs={<ProfileTabs steps={steps} active={key} isLocked={isLocked} />}
+      tabs={
+        <ProfileTabs
+          steps={steps}
+          active={key}
+          isLocked={isLocked}
+          isDone={isDone}
+        />
+      }
       rightPanel={<CompanyDescriptionPanel role={role} />}
       mobilePanel={<CompanyDescriptionMobile role={role} />}
     >

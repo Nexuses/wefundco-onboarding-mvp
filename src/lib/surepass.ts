@@ -1,8 +1,12 @@
 import {
+  demoBusinessForGstin,
   findByGstin,
-  MOCK_CIN_MAP,
+  findCinRecord,
+  findSignatories,
+  isDemoGstin,
   MOCK_OTP,
   searchByName,
+  type MockSignatory,
 } from "./mock-data";
 import {
   createOtpSession,
@@ -166,6 +170,23 @@ function mapGstinAdvanced(raw: Record<string, unknown>): GstBusiness {
   );
   const emailRaw = String(contact.email ?? data.email ?? "");
 
+  // GST Advanced sometimes returns promoter names (strings or objects).
+  const promotersRaw = data.promoters;
+  const promoters: string[] = [];
+  if (Array.isArray(promotersRaw)) {
+    for (const item of promotersRaw) {
+      if (typeof item === "string" && item.trim()) {
+        promoters.push(item.trim());
+      } else if (item && typeof item === "object") {
+        const o = item as Record<string, unknown>;
+        const name = String(
+          o.name ?? o.promoter_name ?? o.full_name ?? o.lgnm ?? "",
+        ).trim();
+        if (name) promoters.push(name);
+      }
+    }
+  }
+
   return {
     gstin,
     tradeName: String(
@@ -196,6 +217,7 @@ function mapGstinAdvanced(raw: Record<string, unknown>): GstBusiness {
       String(
         data.date_of_registration ?? data.rgdt ?? data.registration_date ?? "",
       ) || undefined,
+    promoters: promoters.length ? promoters : undefined,
   };
 }
 
@@ -221,6 +243,10 @@ export async function nameToGstin(
   });
 
   if (!result.ok) {
+    if (isSurepassSandbox()) {
+      const matches = searchByName(name);
+      if (matches.length > 0) return { matches };
+    }
     return {
       matches: [],
       error:
@@ -240,6 +266,10 @@ export async function nameToGstin(
   }));
 
   if (matches.length === 0) {
+    if (isSurepassSandbox()) {
+      const demoMatches = searchByName(name);
+      if (demoMatches.length > 0) return { matches: demoMatches };
+    }
     return {
       matches: [],
       error:
@@ -251,30 +281,38 @@ export async function nameToGstin(
 
 export async function gstinAdvanced(
   gstin: string,
-): Promise<{ business: GstBusiness | null; error?: string; fromCache?: boolean }> {
-  const cached = getCachedGstin(gstin);
+): Promise<{
+  business: GstBusiness | null;
+  error?: string;
+  fromCache?: boolean;
+  demo?: boolean;
+}> {
+  const key = gstin.trim().toUpperCase();
+  const cached = getCachedGstin(key);
   if (cached) {
     return { business: cached, fromCache: true };
   }
 
-  // Offline / no token: fall back to local mock data.
+  // Known demo GSTINs → local registry (always works, even if Surepass is down).
+  if (isDemoGstin(key)) {
+    await delay(300);
+    const business = demoBusinessForGstin(key)!;
+    setCachedGstin(key, business);
+    return { business, demo: true };
+  }
+
+  // Real GSTIN → live Surepass.
   if (!hasLiveToken()) {
-    await delay(500);
-    const business = findByGstin(gstin);
-    if (!business) {
-      return {
-        business: null,
-        error:
-          "Live GST lookup isn't connected: add SUREPASS_TOKEN to .env.local and restart the server.",
-      };
-    }
-    setCachedGstin(gstin, business);
-    return { business };
+    return {
+      business: null,
+      error:
+        "Live GST lookup isn't connected: add SUREPASS_TOKEN to .env.local and restart the server.",
+    };
   }
 
   const result = await surepassPost<Record<string, unknown>>(
     "/api/v1/corporate/gstin-advanced",
-    { id_number: gstin.trim().toUpperCase() },
+    { id_number: key },
   );
 
   if (!result.ok || !result.data) {
@@ -286,11 +324,31 @@ export async function gstinAdvanced(
   }
 
   const business = mapGstinAdvanced(result.data);
-  setCachedGstin(gstin, business);
+  setCachedGstin(key, business);
   return { business };
 }
 
 export type OtpChannel = "mobile" | "email";
+
+function localOtpFallback(gstin: string): {
+  clientId: string;
+  phoneMasked?: string;
+  emailMasked?: string;
+  hasMobile?: boolean;
+  hasEmail?: boolean;
+  fallback?: boolean;
+} {
+  const business = findByGstin(gstin) ?? getCachedGstin(gstin);
+  const clientId = createOtpSession(gstin);
+  return {
+    clientId,
+    phoneMasked: business?.phoneMasked ?? "•••••••••",
+    emailMasked: business?.emailMasked,
+    hasMobile: true,
+    hasEmail: Boolean(business?.emailMasked),
+    fallback: true,
+  };
+}
 
 export async function initGstOtp(gstin: string): Promise<{
   clientId: string | null;
@@ -299,18 +357,12 @@ export async function initGstOtp(gstin: string): Promise<{
   hasMobile?: boolean;
   hasEmail?: boolean;
   error?: string;
+  /** True when Surepass failed and we used a local sandbox session. */
+  fallback?: boolean;
 }> {
   if (!hasLiveToken()) {
     await delay(400);
-    const business = findByGstin(gstin) ?? getCachedGstin(gstin);
-    const clientId = createOtpSession(gstin);
-    return {
-      clientId,
-      phoneMasked: business?.phoneMasked ?? "•••••••••",
-      emailMasked: business?.emailMasked,
-      hasMobile: true,
-      hasEmail: Boolean(business?.emailMasked),
-    };
+    return localOtpFallback(gstin);
   }
 
   // Init only — creates client_id and returns GST phone/email. Does not send OTP.
@@ -322,6 +374,14 @@ export async function initGstOtp(gstin: string): Promise<{
 
   if (!init.ok) {
     console.error("[surepass gstin/init]", init.status, init.error);
+    // Sandbox balance / scope failures: keep onboarding unblocked with local OTP.
+    if (isSurepassSandbox()) {
+      console.warn(
+        "[surepass gstin/init] sandbox fallback — any 6-digit code will verify",
+        init.error,
+      );
+      return localOtpFallback(gstin);
+    }
     return {
       clientId: null,
       error:
@@ -332,6 +392,7 @@ export async function initGstOtp(gstin: string): Promise<{
   const payload = (init.data as { data?: Record<string, unknown> })?.data ?? {};
   const clientId = String(payload.client_id ?? "");
   if (!clientId) {
+    if (isSurepassSandbox()) return localOtpFallback(gstin);
     return {
       clientId: null,
       error:
@@ -363,7 +424,8 @@ export async function sendGstOtp(
     return { sent: false, error: "Start verification again to get a new code." };
   }
 
-  if (!hasLiveToken()) {
+  // Local mock sessions (otp_*) or no token: pretend SMS went out.
+  if (!hasLiveToken() || clientId.startsWith("otp_")) {
     await delay(300);
     return { sent: true, channel };
   }
@@ -375,6 +437,10 @@ export async function sendGstOtp(
 
   if (!gen.ok) {
     console.error("[surepass generate-otp]", channel, gen.status, gen.error);
+    // Sandbox often fails delivery / balance — still allow verify with any code.
+    if (isSurepassSandbox()) {
+      return { sent: true, channel };
+    }
     return {
       sent: false,
       error:
@@ -446,21 +512,30 @@ export async function cinDetails(
 ): Promise<{
   companyName: string | null;
   cin: string;
+  status?: string;
+  incorporationDate?: string;
   error?: string;
+  demo?: boolean;
 }> {
   const key = cin.trim().toUpperCase();
+  const mock = findCinRecord(key);
 
   if (!hasLiveToken()) {
     await delay(400);
-    const match = MOCK_CIN_MAP[key] ?? MOCK_CIN_MAP[cin.trim()];
-    if (!match) {
+    if (!mock) {
       return {
         companyName: null,
         cin: key,
         error: "We couldn't find that CIN. Please check it and try again.",
       };
     }
-    return { companyName: match.companyName, cin: match.cin };
+    return {
+      companyName: mock.companyName,
+      cin: mock.cin,
+      status: mock.status,
+      incorporationDate: mock.incorporationDate,
+      demo: true,
+    };
   }
 
   // Endpoint path to confirm with Surepass — using common corporate CIN path
@@ -470,6 +545,16 @@ export async function cinDetails(
   );
 
   if (!result.ok || !result.data) {
+    // Sandbox / missing CIN scope: serve demo company match only (no signatory autofill).
+    if (isSurepassSandbox() && mock) {
+      return {
+        companyName: mock.companyName,
+        cin: mock.cin,
+        status: mock.status,
+        incorporationDate: mock.incorporationDate,
+        demo: true,
+      };
+    }
     return {
       companyName: null,
       cin: key,
@@ -478,14 +563,43 @@ export async function cinDetails(
   }
 
   const data = (result.data as { data?: Record<string, unknown> }).data ?? result.data;
+  const companyName = String(
+    (data as Record<string, unknown>).company_name ??
+      (data as Record<string, unknown>).companyName ??
+      "",
+  );
+
   return {
-    companyName: String(
-      (data as Record<string, unknown>).company_name ??
-        (data as Record<string, unknown>).companyName ??
-        "",
-    ),
+    companyName,
     cin: key,
+    status: String((data as Record<string, unknown>).status ?? mock?.status ?? ""),
+    incorporationDate: mock?.incorporationDate,
   };
+}
+
+/** Corporate Signatory Details — demo until Surepass scope is enabled. */
+export async function signatoryDetails(
+  cin: string,
+): Promise<{
+  cin: string;
+  directors: MockSignatory[];
+  error?: string;
+  demo?: boolean;
+}> {
+  const key = cin.trim().toUpperCase();
+  await delay(250);
+
+  // Live Signatory is not scoped yet — always use demo registry for demos.
+  const directors = findSignatories(key);
+  if (!directors.length) {
+    return {
+      cin: key,
+      directors: [],
+      error: "No signatories found for that CIN in the demo registry.",
+      demo: true,
+    };
+  }
+  return { cin: key, directors, demo: true };
 }
 
 export function namesMatch(a: string, b: string): boolean {

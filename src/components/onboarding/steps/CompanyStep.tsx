@@ -17,6 +17,7 @@ import {
   type Founder,
 } from "@/lib/onboarding.config";
 import { useOnboarding } from "@/lib/onboarding-store";
+import { DemoGstinPicker } from "../DemoGstinPicker";
 import { OnboardingFooter } from "../OnboardingFooter";
 import {
   FieldLabel,
@@ -147,6 +148,15 @@ export function CompanyStep({
         setEntityName(b.legalName || entityName);
         if (b.city) setCity(b.city);
         if (b.phoneMasked) setPhoneMasked(b.phoneMasked);
+        if (Array.isArray(b.promoters) && b.promoters.length > 0) {
+          setFounders(
+            b.promoters.map((name: string, i: number) => ({
+              id: `p${i + 1}`,
+              name,
+              designation: i === 0 ? "Founder" : "Co-founder",
+            })),
+          );
+        }
         if (role === "startup" && b.businessType) {
           const mapped =
             NATURE_OF_ENTITY.find((n) =>
@@ -299,6 +309,16 @@ export function CompanyStep({
               <p className="text-xs font-medium text-text-error mt-1">
                 {gstError || gstFormatError}
               </p>
+            ) : null}
+            {!gstVerified ? (
+              <DemoGstinPicker
+                disabled={verifying}
+                onPick={(value) => {
+                  setGstVerified(false);
+                  setGstError("");
+                  setGstin(value);
+                }}
+              />
             ) : null}
             {gstVerified ? (
               <p className="text-xs font-medium text-[#10B981] mt-1">

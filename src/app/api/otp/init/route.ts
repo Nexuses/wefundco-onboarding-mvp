@@ -56,6 +56,7 @@ export async function POST(req: NextRequest) {
       channel: sentChannel,
       sendError,
       sandbox: isSurepassSandbox(),
+      fallback: Boolean(result.fallback),
     });
   } catch {
     return NextResponse.json(

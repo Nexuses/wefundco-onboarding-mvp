@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useOnboarding } from "@/lib/onboarding-store";
+import { SidebarUserCard } from "./SidebarUserCard";
 
 const NAV = [
   { href: "/dashboard", label: "Home" },
@@ -15,10 +15,14 @@ const NAV = [
 
 export function Sidebar() {
   const pathname = usePathname();
-  const { state, displayName } = useOnboarding();
+  const inProfileShell = pathname.startsWith("/dashboard/sections");
 
   return (
-    <aside className="hidden lg:flex w-[260px] shrink-0 flex-col border-r border-neutral-border-soft bg-white min-h-screen px-4 py-6">
+    <aside
+      className={`sticky top-0 hidden h-screen w-[260px] shrink-0 flex-col overflow-y-auto border-r border-neutral-border-soft bg-white px-4 pt-6 lg:flex ${
+        inProfileShell ? "pb-[88px]" : "pb-6"
+      }`}
+    >
       <Image
         src="/images/WeFundCoLogo.svg"
         alt="WeFundCo"
@@ -26,7 +30,7 @@ export function Sidebar() {
         height={36}
         className="mb-8"
       />
-      <nav className="flex flex-col gap-1 flex-1">
+      <nav className="flex flex-1 flex-col gap-1">
         {NAV.map((item) => {
           const active = item.href === "/dashboard" && pathname === "/dashboard";
           return (
@@ -45,36 +49,8 @@ export function Sidebar() {
         })}
       </nav>
 
-      <div className="mt-auto border-t border-neutral-border-soft pt-4">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-full bg-primary-surface-subtle text-primary flex items-center justify-center font-semibold">
-            {displayName.charAt(0)}
-          </div>
-          <div className="min-w-0">
-            <div className="text-sm font-semibold text-text-title truncate">
-              {state.companyName || state.entityName || displayName}
-            </div>
-            <div className="text-xs text-text-muted capitalize">
-              {state.role || "member"} · Demo
-            </div>
-          </div>
-        </div>
-        {state.gstVerified ? (
-          <div className="mt-3 inline-flex items-center gap-1 rounded-pill bg-[#E8F8F1] px-3 py-1 text-xs font-semibold text-[#10B981]">
-            ✓ GST-verified
-          </div>
-        ) : state.gstin ? (
-          <div className="mt-3 text-xs text-text-body">
-            Reminder: verify GST anytime from your profile.
-          </div>
-        ) : null}
-        <Link
-          href="/onboarding/start"
-          className="mt-4 block text-xs font-medium text-primary"
-        >
-          Restart onboarding (demo)
-        </Link>
-      </div>
+      {/* On profile pages the user chip lives in the sticky footer box below */}
+      {!inProfileShell ? <SidebarUserCard /> : null}
     </aside>
   );
 }

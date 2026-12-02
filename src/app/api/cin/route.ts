@@ -49,7 +49,10 @@ export async function POST(req: NextRequest) {
       matched: true,
       companyName: result.companyName,
       cin: result.cin,
+      status: result.status,
+      incorporationDate: result.incorporationDate,
       mcaOrderId,
+      demo: Boolean(result.demo),
       message:
         "Company name matches. MCA documents will be fetched in the background.",
     });

@@ -32,7 +32,7 @@ function getStore(): GlobalStore {
 }
 
 /** Bump when GstBusiness mapping changes so stale entries are ignored. */
-const GSTIN_CACHE_VERSION = "v2";
+const GSTIN_CACHE_VERSION = "v6";
 
 function gstinCacheKey(gstin: string): string {
   return `${GSTIN_CACHE_VERSION}:${gstin.trim().toUpperCase()}`;

@@ -15,7 +15,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { business, error, fromCache } = await gstinAdvanced(gstin);
+    const { business, error, fromCache, demo } = await gstinAdvanced(gstin);
     if (!business) {
       return NextResponse.json({
         business: null,
@@ -32,6 +32,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({
       business,
       fromCache: Boolean(fromCache),
+      demo: Boolean(demo),
       duplicate: duplicate
         ? {
             legalName: duplicate.legalName,

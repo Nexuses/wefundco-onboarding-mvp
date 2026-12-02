@@ -19,6 +19,16 @@ export interface GstBusiness {
   emailMasked?: string;
   address?: string;
   registrationDate?: string;
+  /** Promoter / founder names when GST Advanced returns them. */
+  promoters?: string[];
+  /** CIN when known from MCA / demo registry. */
+  cin?: string;
+  /** Directors from Signatory / DIN demo (or live when scoped). */
+  directors?: Array<{
+    name: string;
+    designation: string;
+    din?: string;
+  }>;
 }
 
 export interface NameSearchMatch {

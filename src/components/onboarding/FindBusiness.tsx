@@ -2,12 +2,14 @@
 
 import { useState } from "react";
 import type { GstBusiness, NameSearchMatch } from "@/lib/types";
+import { DemoGstinPicker } from "./DemoGstinPicker";
 import { PrimaryButton, StepCard } from "./StepCard";
 
 const NOT_FOUND =
   "We couldn't find that business. Try your GSTIN, or fill in your details.";
 const FETCH_FAILED =
   "We couldn't fetch your details right now. Please fill them in, it takes a minute.";
+
 /** Screen 1 – find your business by GSTIN or company name. */
 export function FindBusiness({
   initialQuery = "",
@@ -99,7 +101,7 @@ export function FindBusiness({
   return (
     <StepCard
       title="Find your business"
-      subtitle="Enter your GSTIN or company name. We'll pull your details from the GST registry, so you don't have to type them in."
+      subtitle="Enter a real GSTIN or company name, or pick a demo GSTIN below. We'll pull your details from the GST registry when available."
     >
       <div className="mx-auto max-w-[480px] text-left">
         <label
@@ -147,6 +149,14 @@ export function FindBusiness({
         {error ? (
           <p className="mt-2 text-xs font-medium text-text-error">{error}</p>
         ) : null}
+
+        <DemoGstinPicker
+          disabled={loading}
+          onPick={(gstin) => {
+            setQuery(gstin);
+            resetResults();
+          }}
+        />
 
         {matches.length > 0 ? (
           <div className="mt-6">

@@ -71,6 +71,14 @@ export function profileFromGstBusiness(
         .includes(String(b.businessType).toLowerCase().split(" ")[0]),
     ) ?? "";
   const regYear = (b.registrationDate || "").slice(0, 4);
+  const foundersFromApi =
+    b.promoters && b.promoters.length > 0
+      ? b.promoters.map((name, i) => ({
+          id: `p${i + 1}`,
+          name,
+          designation: i === 0 ? "Founder" : "Co-founder",
+        }))
+      : undefined;
   return {
     gstin: b.gstin,
     gstVerified: false,
@@ -84,6 +92,7 @@ export function profileFromGstBusiness(
     address: b.address || undefined,
     natureOfEntity: nature || undefined,
     phoneMasked: b.phoneMasked || undefined,
+    ...(foundersFromApi ? { founders: foundersFromApi } : {}),
     gstBusiness: b,
   };
 }
@@ -153,6 +162,8 @@ export type OnboardingData = {
   gstBusiness?: GstBusiness;
   gstDuplicate?: boolean;
   noGst?: boolean;
+  /** Set when KYC Details has been saved; unlocks dashboard matches. */
+  kycSaved?: boolean;
   /** Set when Company Details has been saved; unlocks the later profile tabs. */
   companySaved?: boolean;
   /** Company Description panel */
