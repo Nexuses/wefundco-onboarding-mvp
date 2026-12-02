@@ -190,14 +190,14 @@ function PanelBody({
 
       {mode === "template" ? (
         <>
-          <div className="mt-4 rounded-lg border border-neutral-border-soft bg-slate-50 px-4 py-3">
+          <div className="mt-4 rounded-lg border border-primary/15 bg-primary-surface-Soft px-4 py-3">
             <div className="flex items-center justify-between text-xs text-text-body">
               <span>
                 {built.completed}/{built.total} details completed
               </span>
               <span>{pct}%</span>
             </div>
-            <div className="mt-2 h-1.5 w-full rounded-full bg-slate-200">
+            <div className="mt-2 h-1.5 w-full rounded-full bg-primary-surface-subtle">
               <div
                 className="h-1.5 rounded-full bg-primary transition-all"
                 style={{ width: `${pct}%` }}
@@ -205,7 +205,7 @@ function PanelBody({
             </div>
           </div>
 
-          <div className="mt-4 space-y-4 text-sm leading-7 text-text-body">
+          <div className="mt-4 space-y-4 rounded-lg border border-primary/15 bg-primary-surface-Soft px-4 py-3 text-sm leading-7 text-text-body">
             {built.paragraphs.map((parts, i) => (
               <p key={i}>
                 {parts.map((part, j) => renderPart(part, j, onDraft, onCommit))}
@@ -215,7 +215,7 @@ function PanelBody({
 
           <div className="mt-4 flex flex-wrap gap-4 text-xs text-text-muted">
             <span className="flex items-center gap-1.5">
-              <span className="inline-block h-3 w-3 rounded bg-slate-200" />
+              <span className="inline-block h-3 w-3 rounded bg-primary-surface-subtle" />
               Auto-filled
             </span>
             <span className="flex items-center gap-1.5">
@@ -230,7 +230,7 @@ function PanelBody({
           onChange={(e) => patch({ companyDescManualText: e.target.value })}
           rows={12}
           placeholder="Describe your company in your own words…"
-          className="mt-4 w-full rounded-lg border border-neutral-border-soft bg-white px-4 py-3 text-sm text-text-body outline-none focus:border-primary"
+          className="mt-4 w-full rounded-lg border border-primary/15 bg-primary-surface-Soft px-4 py-3 text-sm text-text-body outline-none focus:border-primary"
         />
       )}
 

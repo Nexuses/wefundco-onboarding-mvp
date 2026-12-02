@@ -124,7 +124,7 @@ export default function DashboardPage() {
             )}
           </section>
 
-          <aside className="hidden bg-gradient-right px-6 py-8 lg:block">
+          <aside className="hidden bg-white px-6 py-8 lg:block">
             {/* Events */}
             <div className="border-b border-neutral-border-soft pb-4">
               <div className="mb-1 flex items-center gap-3">

@@ -84,7 +84,7 @@ export function ProfileShell({
                     <div className="mt-6">{children}</div>
                   </div>
                   <div className="hidden lg:col-span-4 lg:block lg:pl-4">
-                    <div className="sticky top-6 min-h-[280px] rounded-xs bg-gradient-right p-4">
+                    <div className="sticky top-6 min-h-[280px] rounded-xs border border-neutral-border-soft bg-white p-4">
                       {rightPanel}
                     </div>
                   </div>

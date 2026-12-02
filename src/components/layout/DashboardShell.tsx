@@ -19,7 +19,7 @@ export function DashboardShell({
           <section className="border-r border-neutral-border-soft px-4 py-8 lg:px-8">
             {children}
           </section>
-          <aside className="hidden bg-gradient-right px-6 py-8 lg:block">
+          <aside className="hidden bg-white px-6 py-8 lg:block">
             {right}
           </aside>
         </div>
