@@ -69,26 +69,128 @@ function dig(obj: unknown, ...keys: string[]): unknown {
   return cur;
 }
 
+function formatAddr(addr: unknown): string {
+  if (!addr) return "";
+  if (typeof addr === "string") return addr.trim();
+  if (typeof addr !== "object") return "";
+  const a = addr as Record<string, unknown>;
+  return [
+    a.bnm,
+    a.st,
+    a.loc,
+    a.city,
+    a.dst,
+    a.stcd,
+    a.state,
+    a.pncd,
+    a.flno,
+    a.bno,
+    a.landMark,
+    a.address,
+  ]
+    .map((v) => (v == null ? "" : String(v).trim()))
+    .filter(Boolean)
+    .join(", ");
+}
+
+function maskPhone(raw: string): string {
+  const digits = raw.replace(/\D/g, "");
+  if (digits.length < 4) return raw || "•••";
+  return `${digits.slice(0, 2)}${"•".repeat(Math.max(digits.length - 4, 3))}${digits.slice(-2)}`;
+}
+
+function maskEmail(raw: string): string {
+  const [user, domain] = raw.split("@");
+  if (!user || !domain) return raw;
+  return `${user[0] ?? ""}***@${domain}`;
+}
+
+/** Pull city/state from a comma-separated Indian address string. */
+function cityStateFromAddress(address: string): { city: string; state: string } {
+  const parts = address
+    .split(",")
+    .map((p) => p.trim())
+    .filter((p) => p && p !== ".");
+  // Typical: …, CITY, District, State, PIN
+  const pinIdx = parts.findIndex((p) => /^\d{6}$/.test(p));
+  const state = pinIdx > 0 ? parts[pinIdx - 1] : parts.length >= 2 ? parts[parts.length - 2] : "";
+  const city =
+    pinIdx > 1
+      ? parts[pinIdx - 2]
+      : parts.length >= 3
+        ? parts[parts.length - 3]
+        : "";
+  return { city, state };
+}
+
 function mapGstinAdvanced(raw: Record<string, unknown>): GstBusiness {
   const data = (raw.data ?? raw) as Record<string, unknown>;
-  const gstin = String(data.gstin ?? data.GSTIN ?? "");
+  const gstin = String(data.gstin ?? data.GSTIN ?? "").toUpperCase();
+
+  const contact = (dig(data, "contact_details", "principal") ??
+    {}) as Record<string, unknown>;
+  const addrObj =
+    dig(data, "pradr", "addr") ??
+    dig(data, "principal_place_address") ??
+    dig(data, "address_details") ??
+    null;
+  const address =
+    String(contact.address ?? "").trim() ||
+    formatAddr(addrObj) ||
+    formatAddr(data.address) ||
+    String(data.address_line ?? "");
+
+  const fromAddr = cityStateFromAddress(address);
+  const city = String(
+    data.city ??
+      dig(data, "pradr", "addr", "loc") ??
+      dig(data, "pradr", "addr", "city") ??
+      fromAddr.city ??
+      "",
+  );
+  const state = String(
+    data.state ??
+      dig(data, "pradr", "addr", "stcd") ??
+      dig(data, "pradr", "addr", "state") ??
+      fromAddr.state ??
+      "",
+  );
+
+  const phoneRaw = String(
+    contact.mobile ?? data.phone_masked ?? data.mobile ?? data.contact ?? "",
+  );
+  const emailRaw = String(contact.email ?? data.email ?? "");
+
   return {
     gstin,
-    tradeName: String(data.trade_name ?? data.tradeName ?? data.business_name ?? ""),
+    tradeName: String(
+      data.trade_name ??
+        data.tradeName ??
+        data.business_name ??
+        data.legal_name ??
+        "",
+    ),
     legalName: String(
       data.legal_name ?? data.legalName ?? data.lgnm ?? data.company_name ?? "",
     ),
-    businessType: (String(
+    businessType: String(
       data.constitution_of_business ?? data.businessType ?? "Other",
-    ) as GstBusiness["businessType"]),
-    city: String(data.city ?? dig(data, "pradr", "addr", "loc") ?? ""),
-    state: String(data.state ?? dig(data, "pradr", "addr", "stcd") ?? ""),
-    pan: extractPanFromGstin(gstin),
-    status: String(data.sts ?? data.status ?? "Active"),
-    phoneMasked: String(data.phone_masked ?? data.mobile ?? "•••"),
-    emailMasked: data.email ? String(data.email) : undefined,
-    address: String(data.address ?? dig(data, "pradr", "addr", "bnm") ?? ""),
-    registrationDate: data.rgdt ? String(data.rgdt) : undefined,
+    ) as GstBusiness["businessType"],
+    city,
+    state,
+    pan:
+      String(data.pan_number ?? data.pan ?? "").toUpperCase() ||
+      extractPanFromGstin(gstin),
+    status: String(
+      data.gstin_status ?? data.sts ?? data.status ?? "Active",
+    ),
+    phoneMasked: phoneRaw ? maskPhone(phoneRaw) : "•••",
+    emailMasked: emailRaw ? maskEmail(emailRaw) : undefined,
+    address: address || undefined,
+    registrationDate:
+      String(
+        data.date_of_registration ?? data.rgdt ?? data.registration_date ?? "",
+      ) || undefined,
   };
 }
 
@@ -150,15 +252,15 @@ export async function gstinAdvanced(
     return { business: cached, fromCache: true };
   }
 
-  // Demo GSTINs always resolve locally so the demo flow works without Surepass.
-  if (!hasLiveToken() || findByGstin(gstin)) {
+  // Offline / no token: fall back to local mock data.
+  if (!hasLiveToken()) {
     await delay(500);
     const business = findByGstin(gstin);
     if (!business) {
       return {
         business: null,
         error:
-          "Live GST lookup isn't connected: add SUREPASS_TOKEN to .env.local and restart the dev server. Until then, only demo GSTINs work (e.g. 29AABCU9603R1ZM).",
+          "Live GST lookup isn't connected: add SUREPASS_TOKEN to .env.local and restart the server.",
       };
     }
     setCachedGstin(gstin, business);
@@ -185,23 +287,33 @@ export async function gstinAdvanced(
 
 export async function initGstOtp(
   gstin: string,
-): Promise<{ clientId: string | null; phoneMasked?: string; error?: string }> {
-  if (!hasLiveToken() || findByGstin(gstin)) {
+): Promise<{
+  clientId: string | null;
+  phoneMasked?: string;
+  emailMasked?: string;
+  channel?: "mobile" | "email";
+  error?: string;
+}> {
+  if (!hasLiveToken()) {
     await delay(400);
     const business = findByGstin(gstin) ?? getCachedGstin(gstin);
     const clientId = createOtpSession(gstin);
     return {
       clientId,
       phoneMasked: business?.phoneMasked ?? "•••••••••",
+      channel: "mobile",
     };
   }
 
-  const result = await surepassPost<{ data?: { client_id?: string } }>(
-    "/api/v1/corporate-otp/gstin/init",
-    { id_number: gstin.trim().toUpperCase() },
-  );
+  // 1) Init creates a client_id and returns the GST contact channels.
+  const init = await surepassPost<{
+    data?: { client_id?: string; mobile?: string; email?: string };
+  }>("/api/v1/corporate-otp/gstin/init", {
+    id_number: gstin.trim().toUpperCase(),
+  });
 
-  if (!result.ok) {
+  if (!init.ok) {
+    console.error("[surepass gstin/init]", init.status, init.error);
     return {
       clientId: null,
       error:
@@ -209,26 +321,97 @@ export async function initGstOtp(
     };
   }
 
-  const clientId =
-    (result.data as { data?: { client_id?: string } })?.data?.client_id ??
-    createOtpSession(gstin);
+  const payload = (init.data as { data?: Record<string, unknown> })?.data ?? {};
+  const clientId = String(payload.client_id ?? "");
+  if (!clientId) {
+    return {
+      clientId: null,
+      error:
+        "We couldn't send the verification code right now. You can continue and verify later.",
+    };
+  }
 
-  const business = getCachedGstin(gstin) ?? findByGstin(gstin);
-  return { clientId, phoneMasked: business?.phoneMasked };
+  const mobile = String(payload.mobile ?? "");
+  const email = String(payload.email ?? "");
+
+  // 2) generate-otp actually sends the SMS/email. Init alone does not.
+  // Prefer mobile; fall back to email if mobile send fails.
+  let channel: "mobile" | "email" | null = null;
+  for (const type of ["mobile", "email"] as const) {
+    if (type === "mobile" && !mobile) continue;
+    if (type === "email" && !email) continue;
+    const gen = await surepassPost<{ data?: { otp_sent?: boolean } }>(
+      "/api/v1/corporate-otp/gstin/generate-otp",
+      { client_id: clientId, type },
+    );
+    if (gen.ok) {
+      channel = type;
+      break;
+    }
+    console.error("[surepass generate-otp]", type, gen.status, gen.error);
+  }
+
+  if (!channel) {
+    return {
+      clientId: null,
+      error:
+        "We couldn't send the verification code right now. You can continue and verify later.",
+    };
+  }
+
+  return {
+    clientId,
+    phoneMasked: mobile ? maskPhone(mobile) : undefined,
+    emailMasked: email ? maskEmail(email) : undefined,
+    channel,
+  };
 }
 
 export async function submitGstOtp(
   clientId: string,
   otp: string,
 ): Promise<{ verified: boolean; error?: string }> {
-  // MVP: accept any non-empty OTP (no Surepass OTP enforcement yet)
-  await delay(200);
   if (!otp.trim()) {
     return { verified: false, error: "Enter the verification code to continue." };
   }
-  if (clientId) {
-    clearOtpSession(clientId);
+
+  // Offline / no token: accept any non-empty OTP.
+  if (!hasLiveToken()) {
+    await delay(200);
+    if (clientId) clearOtpSession(clientId);
+    return { verified: true };
   }
+
+  const result = await surepassPost<{
+    data?: { verified?: boolean };
+    message?: string;
+  }>("/api/v1/corporate-otp/gstin/submit-otp", {
+    client_id: clientId,
+    otp: otp.trim(),
+  });
+
+  if (!result.ok) {
+    console.error("[surepass submit-otp]", result.status, result.error);
+    return {
+      verified: false,
+      error:
+        result.error ||
+        "That code doesn't match. Check the SMS and try again.",
+    };
+  }
+
+  const verified =
+    (result.data as { data?: { verified?: boolean } })?.data?.verified === true ||
+    (result.data as { verified?: boolean })?.verified === true;
+
+  if (!verified) {
+    return {
+      verified: false,
+      error: "That code doesn't match. Check the SMS and try again.",
+    };
+  }
+
+  if (clientId) clearOtpSession(clientId);
   return { verified: true };
 }
 

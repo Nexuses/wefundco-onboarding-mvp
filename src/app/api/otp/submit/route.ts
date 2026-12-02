@@ -14,8 +14,18 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // MVP: clientId optional — serverless instances may not share in-memory sessions
-    const result = await submitGstOtp(clientId || "mvp", otp);
+    if (!clientId) {
+      return NextResponse.json(
+        {
+          verified: false,
+          error: "Start verification again to get a new code.",
+          canSkip: true,
+        },
+        { status: 400 },
+      );
+    }
+
+    const result = await submitGstOtp(clientId, otp);
     if (!result.verified) {
       return NextResponse.json({
         verified: false,

@@ -27,8 +27,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({
       clientId: result.clientId,
       phoneMasked: result.phoneMasked,
-      // MVP: any OTP is accepted — keep this visible
-      demoHint: "any code (e.g. 123456)",
+      emailMasked: result.emailMasked,
+      channel: result.channel,
     });
   } catch {
     return NextResponse.json(

@@ -74,7 +74,8 @@ export function CompanyStep({
   const [otpOpen, setOtpOpen] = useState(false);
   const [otp, setOtp] = useState("");
   const [otpError, setOtpError] = useState("");
-  const [phoneMasked, setPhoneMasked] = useState(state.phoneMasked || "98•••••12");
+  const [otpClientId, setOtpClientId] = useState<string | null>(null);
+  const [phoneMasked, setPhoneMasked] = useState(state.phoneMasked || "•••••••••");
   const [pending, startPending] = useTransition();
 
   const gstFormatError = useMemo(() => {
@@ -153,6 +154,26 @@ export function CompanyStep({
             ) || natureOfEntity;
           if (mapped) setNatureOfEntity(mapped);
         }
+
+        // Send the GST OTP (init + generate-otp on the server).
+        setOtp("");
+        setOtpError("");
+        setOtpClientId(null);
+        const otpRes = await fetch("/api/otp/init", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ gstin }),
+        });
+        const otpData = await otpRes.json();
+        if (!otpData.clientId) {
+          setGstError(
+            otpData.error ||
+              "We couldn't send the verification code. You can continue and verify later.",
+          );
+          return;
+        }
+        setOtpClientId(otpData.clientId);
+        if (otpData.phoneMasked) setPhoneMasked(otpData.phoneMasked);
         setOtpOpen(true);
       } catch {
         setGstError(
@@ -165,14 +186,18 @@ export function CompanyStep({
   function confirmOtp() {
     setOtpError("");
     if (!otp.trim()) {
-      setOtpError("Enter any verification code to continue.");
+      setOtpError("Enter the verification code to continue.");
+      return;
+    }
+    if (!otpClientId) {
+      setOtpError("Start verification again to get a new code.");
       return;
     }
     startPending(async () => {
       const res = await fetch("/api/otp/submit", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ clientId: "mvp", otp }),
+        body: JSON.stringify({ clientId: otpClientId, otp }),
       });
       const data = await res.json();
       if (!data.verified) {
@@ -279,11 +304,7 @@ export function CompanyStep({
               <p className="text-xs font-medium text-[#10B981] mt-1">
                 Verified — review auto-filled fields, then complete the rest.
               </p>
-            ) : (
-              <p className="text-xs text-text-muted mt-1">
-                Demo: try <span className="font-mono">29AABCU9603R1ZM</span>. MVP OTP: any code.
-              </p>
-            )}
+            ) : null}
           </div>
         </div>
 
@@ -627,8 +648,7 @@ export function CompanyStep({
               </p>
             ) : (
               <p className="text-xs font-medium text-text-muted mt-3 leading-4">
-                MVP: enter any code (e.g. 123456). OTP checks are not enforced
-                yet.
+                Enter the 6-digit code sent to the phone on your GST record.
               </p>
             )}
 

@@ -79,6 +79,9 @@ export function profileFromGstBusiness(
     country: "India",
     foundingYear: /^\d{4}$/.test(regYear) ? regYear : undefined,
     city: b.city || undefined,
+    state: b.state || undefined,
+    pan: b.pan || undefined,
+    address: b.address || undefined,
     natureOfEntity: nature || undefined,
     phoneMasked: b.phoneMasked || undefined,
     gstBusiness: b,
@@ -109,6 +112,9 @@ export type OnboardingData = {
   entityName?: string;
   website?: string;
   city?: string;
+  state?: string;
+  pan?: string;
+  address?: string;
   logoName?: string;
   foundingYear?: string;
   serviceAreas?: string[];

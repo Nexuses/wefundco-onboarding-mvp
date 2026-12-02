@@ -31,8 +31,15 @@ function getStore(): GlobalStore {
   return globalForStore.__wefundcoStore;
 }
 
+/** Bump when GstBusiness mapping changes so stale entries are ignored. */
+const GSTIN_CACHE_VERSION = "v2";
+
+function gstinCacheKey(gstin: string): string {
+  return `${GSTIN_CACHE_VERSION}:${gstin.trim().toUpperCase()}`;
+}
+
 export function getCachedGstin(gstin: string): GstBusiness | null {
-  const key = gstin.trim().toUpperCase();
+  const key = gstinCacheKey(gstin);
   const entry = getStore().gstinCache.get(key);
   if (!entry) return null;
   if (Date.now() > entry.expiresAt) {
@@ -43,7 +50,7 @@ export function getCachedGstin(gstin: string): GstBusiness | null {
 }
 
 export function setCachedGstin(gstin: string, data: GstBusiness): void {
-  const key = gstin.trim().toUpperCase();
+  const key = gstinCacheKey(gstin);
   const now = Date.now();
   getStore().gstinCache.set(key, {
     data,

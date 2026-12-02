@@ -10,8 +10,6 @@ import {
 
 const INIT_FAILED =
   "We couldn't send the verification code right now. You can continue and verify later.";
-const DEMO_CODE = "123456";
-
 /** Screen 3 – prove you control the GST contact with a code. Can be skipped. */
 export function VerifyOwnership({
   gstin,
@@ -28,7 +26,8 @@ export function VerifyOwnership({
 }) {
   const [otp, setOtp] = useState("");
   const [clientId, setClientId] = useState<string | null>(null);
-  const [phoneMasked, setPhoneMasked] = useState(initialPhone || "•••••••••");
+  const [destination, setDestination] = useState(initialPhone || "•••••••••");
+  const [channel, setChannel] = useState<"mobile" | "email">("mobile");
   const [sending, setSending] = useState(true);
   const [initError, setInitError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -51,7 +50,14 @@ export function VerifyOwnership({
           setInitError(data.error ?? INIT_FAILED);
         } else {
           setClientId(data.clientId);
-          if (data.phoneMasked) setPhoneMasked(data.phoneMasked);
+          const nextChannel =
+            data.channel === "email" ? "email" : ("mobile" as const);
+          setChannel(nextChannel);
+          setDestination(
+            nextChannel === "email"
+              ? data.emailMasked || data.phoneMasked || "•••••••••"
+              : data.phoneMasked || data.emailMasked || "•••••••••",
+          );
         }
       } catch {
         if (!cancelled) setInitError(INIT_FAILED);
@@ -102,7 +108,7 @@ export function VerifyOwnership({
       subtitle={
         claimMode
           ? "Prove you control the GST contact to claim this business on WeFundCo."
-          : "We'll send a code to the phone on your GST record. This unlocks your GST-verified badge."
+          : "We'll send a code to the phone or email on your GST record. This unlocks your GST-verified badge."
       }
     >
       <div className="mx-auto max-w-[400px] text-left">
@@ -135,8 +141,8 @@ export function VerifyOwnership({
                 <rect x="6" y="2.5" width="12" height="19" rx="2.5" />
                 <path d="M11 18.5h2" />
               </svg>
-              Code sent to
-              <span className="font-semibold tabular-nums">{phoneMasked}</span>
+              Code sent to {channel === "email" ? "email" : "phone"}
+              <span className="font-semibold tabular-nums">{destination}</span>
             </div>
 
             <OtpCells
@@ -162,19 +168,6 @@ export function VerifyOwnership({
                     ? "Verify & claim"
                     : "Verify"}
               </PrimaryButton>
-              <p className="text-center text-xs text-text-muted">
-                MVP: any 6-digit code works.{" "}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setOtp(DEMO_CODE);
-                    setError(null);
-                  }}
-                  className="font-medium text-primary underline underline-offset-4"
-                >
-                  Use {DEMO_CODE}
-                </button>
-              </p>
             </div>
           </form>
         )}

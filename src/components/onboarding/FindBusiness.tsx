@@ -8,8 +8,6 @@ const NOT_FOUND =
   "We couldn't find that business. Try your GSTIN, or fill in your details.";
 const FETCH_FAILED =
   "We couldn't fetch your details right now. Please fill them in, it takes a minute.";
-const DEMO_GSTIN = "29AABCU9603R1ZM";
-
 /** Screen 1 – find your business by GSTIN or company name. */
 export function FindBusiness({
   initialQuery = "",
@@ -137,7 +135,7 @@ export function FindBusiness({
                 search();
               }
             }}
-            placeholder="e.g. 29AABCU9603R1ZM or Acme Private Limited"
+            placeholder="Enter GSTIN or company name"
             autoFocus
             autoComplete="off"
             className={`h-12 w-full rounded-xl border bg-white pl-11 pr-4 text-[15px] text-text-title placeholder:text-text-muted outline-none transition hover:border-primary/60 focus:border-primary focus:ring-4 focus:ring-primary/15 ${
@@ -148,21 +146,7 @@ export function FindBusiness({
 
         {error ? (
           <p className="mt-2 text-xs font-medium text-text-error">{error}</p>
-        ) : (
-          <button
-            type="button"
-            onClick={() => {
-              setQuery(DEMO_GSTIN);
-              resetResults();
-            }}
-            className="mt-3 inline-flex items-center gap-2 rounded-full border border-dashed border-primary-border-subtle bg-primary-surface-Soft px-3 py-1 text-xs text-text-sub_title transition hover:border-primary"
-          >
-            Try demo GSTIN
-            <span className="font-mono font-medium text-primary">
-              {DEMO_GSTIN}
-            </span>
-          </button>
-        )}
+        ) : null}
 
         {matches.length > 0 ? (
           <div className="mt-6">
