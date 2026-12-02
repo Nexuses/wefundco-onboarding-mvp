@@ -14,7 +14,7 @@ import { useOnboarding } from "@/lib/onboarding-store";
 export default function DashboardPage() {
   const { state, displayName } = useOnboarding();
   const role = state.role || "startup";
-  const kycDone = Boolean(state.kycSaved);
+  const kycDone = isSectionDone("kyc", state);
   const sections = dashboardSectionsConfig[role];
   const completion = profileCompletionPercent(role, state);
   const doneCount = sections.filter((key) => isSectionDone(key, state)).length;

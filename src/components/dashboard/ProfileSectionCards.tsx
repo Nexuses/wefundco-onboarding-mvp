@@ -50,7 +50,15 @@ const CARDS: Record<SectionKey, { title: string; desc: string; icon: string }> =
 type ProfileState = ReturnType<typeof useOnboarding>["state"];
 
 export function isSectionDone(key: SectionKey, state: ProfileState) {
-  if (key === "kyc") return Boolean(state.kycSaved);
+  // GST login (find → confirm → verify) already proves identity - count KYC done.
+  if (key === "kyc") {
+    return Boolean(
+      state.kycSaved ||
+        state.gstVerified ||
+        state.aadhaarVerified ||
+        (state.gstin && state.gstBusiness),
+    );
+  }
   if (key === "company") return Boolean(state.companySaved);
   if (key === "investment") {
     return Boolean(
@@ -89,7 +97,7 @@ export function ProfileSectionCards({ role }: { role: OnboardingRole }) {
       {dashboardSectionsConfig[role].map((key) => {
         const card = CARDS[key];
         const done = isSectionDone(key, state);
-        const nextUp = !done && key === "kyc" && !state.kycSaved;
+        const nextUp = !done && key === "kyc";
         return (
           <Link
             key={key}

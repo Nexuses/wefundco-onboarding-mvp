@@ -15,6 +15,7 @@ import { InvestmentStep } from "@/components/onboarding/steps/InvestmentStep";
 import { KycStep } from "@/components/onboarding/steps/KycStep";
 import { MediaStep } from "@/components/onboarding/steps/MediaStep";
 import { ServicesStep } from "@/components/onboarding/steps/ServicesStep";
+import { isSectionDone } from "@/components/dashboard/ProfileSectionCards";
 import {
   dashboardSectionsConfig,
   isValidSection,
@@ -37,11 +38,7 @@ export function SectionClient() {
   const companyIdx = steps.indexOf("company");
   const isLocked = (k: SectionKey) =>
     companyIdx >= 0 && steps.indexOf(k) > companyIdx && !state.companySaved;
-  const isDone = (k: SectionKey) => {
-    if (k === "kyc") return Boolean(state.kycSaved);
-    if (k === "company") return Boolean(state.companySaved);
-    return false;
-  };
+  const isDone = (k: SectionKey) => isSectionDone(k, state);
 
   const locked = allowed && isLocked(section as SectionKey);
 

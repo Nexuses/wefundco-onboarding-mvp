@@ -90,7 +90,11 @@ export function OnboardingStepClient() {
   }
 
   function handleVerified() {
-    patch({ gstVerified: true });
+    patch({
+      gstVerified: true,
+      kycSaved: true,
+      noGst: false,
+    });
     router.push("/dashboard");
   }
 
@@ -99,7 +103,12 @@ export function OnboardingStepClient() {
       router.push(`/onboarding/${role}/confirm`);
       return;
     }
-    patch({ gstVerified: false });
+    // GST was found/confirmed - mark KYC progress even if OTP is deferred.
+    patch({
+      gstVerified: false,
+      kycSaved: Boolean(state.gstin && state.gstBusiness),
+      noGst: false,
+    });
     router.push("/dashboard");
   }
 
