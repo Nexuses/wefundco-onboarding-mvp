@@ -33,7 +33,7 @@ export function ProfileShell({
     <ProfileLayoutContext.Provider
       value={{ role, footerEl, saveEl, isFirst, isLast, onPrev }}
     >
-      <div className="flex min-h-screen bg-neutral-surface-subtle">
+      <div className="flex min-h-screen bg-white">
         <Sidebar />
         <main className="min-w-0 flex-1 pb-[88px]">
           <div className="w-full lg:px-big lg:py-big xl:px-xl xl:py-lg">
@@ -84,7 +84,7 @@ export function ProfileShell({
                     <div className="mt-6">{children}</div>
                   </div>
                   <div className="hidden lg:col-span-4 lg:block lg:pl-4">
-                    <div className="sticky top-6 rounded-xs border border-neutral-border-soft bg-[#EEF3F7] p-4">
+                    <div className="sticky top-6 min-h-[280px] rounded-xs bg-gradient-right p-4">
                       {rightPanel}
                     </div>
                   </div>

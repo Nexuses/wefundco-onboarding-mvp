@@ -18,8 +18,8 @@ export function Sidebar() {
   const pathname = usePathname();
 
   return (
-    <aside className="sticky top-0 hidden h-screen w-[260px] shrink-0 flex-col border-r border-neutral-border-soft bg-white lg:flex">
-      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pt-6">
+    <aside className="sticky top-0 z-50 hidden h-screen w-[260px] shrink-0 flex-col border-r border-neutral-border-soft bg-[#FFFFFF] lg:flex">
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto bg-[#FFFFFF] px-4 pt-6">
         <Link href="/dashboard" className="mb-8 inline-flex shrink-0">
           <Image
             src="/images/WeFundCoLogo.svg"
@@ -53,7 +53,7 @@ export function Sidebar() {
         </nav>
       </div>
 
-      <div className="flex h-[72px] shrink-0 items-center border-t border-neutral-border-soft bg-white px-4">
+      <div className="relative z-50 flex h-[72px] shrink-0 items-center border-t border-neutral-border-soft bg-[#FFFFFF] px-4">
         <SidebarUserCard />
       </div>
     </aside>

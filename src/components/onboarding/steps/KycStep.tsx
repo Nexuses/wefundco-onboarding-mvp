@@ -381,7 +381,7 @@ export function KycStep({
                 className={`flex cursor-pointer flex-col items-center justify-center rounded-xs border border-dashed px-4 py-7 text-center transition ${
                   dragging
                     ? "border-primary bg-primary-surface-Soft"
-                    : "border-primary/40 bg-neutral-surface-Hover/50 hover:border-primary hover:bg-primary-surface-Soft/40"
+                    : "border-primary/40 bg-white hover:border-primary hover:bg-primary-surface-Soft/40"
                 }`}
               >
                 <p className="text-sm font-medium text-text-title">
@@ -420,7 +420,7 @@ export function KycStep({
                   {docs.map((d) => (
                     <li
                       key={d.id}
-                      className="flex items-center gap-3 rounded-xs border border-neutral-border-soft bg-neutral-surface-Hover/30 px-3 py-2"
+                      className="flex items-center gap-3 rounded-xs border border-neutral-border-soft bg-white px-3 py-2"
                     >
                       <Image
                         src={fileIcon(d.name)}
@@ -565,7 +565,7 @@ export function KycStep({
                     source={gstSource}
                   />
                 ) : (
-                  <div className="rounded-xs border border-dashed border-neutral-border-soft bg-neutral-surface-Hover/40 px-4 py-6 text-center">
+                  <div className="rounded-xs border border-dashed border-neutral-border-soft bg-white px-4 py-6 text-center">
                     <p className="text-sm text-text-body">
                       Registry details will appear here after you upload a
                       document or verify a GSTIN.

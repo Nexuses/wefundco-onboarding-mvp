@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { ProfileSectionCards } from "@/components/dashboard/ProfileSectionCards";
+import { DEMO_EVENTS, DEMO_PUBLICATIONS } from "@/lib/demo-hub";
 import { useOnboarding } from "@/lib/onboarding-store";
 
 export default function DashboardPage() {
@@ -123,47 +124,121 @@ export default function DashboardPage() {
             )}
           </section>
 
-          <aside className="hidden bg-neutral-surface-Hover/40 px-6 py-8 lg:block">
-            <h3 className="mb-3 text-sm font-semibold text-text-title">
-              Profile summary
-            </h3>
-            <dl className="space-y-3 text-sm">
-              <Row label="Role" value={state.role || "-"} />
-              <Row
-                label="Company"
-                value={state.companyName || state.entityName || "-"}
-              />
-              <Row label="Website" value={state.website || "-"} />
-              <Row label="GSTIN" value={state.gstin || "-"} />
-              <Row label="KYC" value={kycDone ? "Complete" : "Pending"} />
-              <Row
-                label="Looking for"
-                value={(state.lookingFor || []).join(", ") || "-"}
-              />
-              <Row
-                label="Stage"
-                value={
-                  state.fundingStage ||
-                  (state.investorStage || []).join(", ") ||
-                  state.businessStage ||
-                  "-"
-                }
-              />
-            </dl>
+          <aside className="hidden bg-gradient-right px-6 py-8 lg:block">
+            {/* Events */}
+            <div className="border-b border-neutral-border-soft pb-4">
+              <div className="mb-1 flex items-center gap-3">
+                <svg
+                  width="15"
+                  height="17"
+                  viewBox="0 0 15 17"
+                  fill="none"
+                  aria-hidden
+                >
+                  <path
+                    d="M13.75 1.25H11.875V0.625C11.875 0.45924 11.8092 0.300268 11.6919 0.183058C11.5747 0.065848 11.4158 0 11.25 0C11.0842 0 10.9253 0.065848 10.8081 0.183058C10.6908 0.300268 10.625 0.45924 10.625 0.625V1.25H4.375V0.625C4.375 0.45924 4.30915 0.300268 4.19194 0.183058C4.07473 0.065848 3.91576 0 3.75 0C3.58424 0 3.42527 0.065848 3.30806 0.183058C3.19085 0.300268 3.125 0.45924 3.125 0.625V1.25H1.25C0.918479 1.25 0.600537 1.3817 0.366116 1.61612C0.131696 1.85054 0 2.16848 0 2.5V15C0 15.3315 0.131696 15.6495 0.366116 15.8839C0.600537 16.1183 0.918479 16.25 1.25 16.25H13.75C14.0815 16.25 14.3995 16.1183 14.6339 15.8839C14.8683 15.6495 15 15.3315 15 15V2.5C15 2.16848 14.8683 1.85054 14.6339 1.61612C14.3995 1.3817 14.0815 1.25 13.75 1.25ZM3.125 2.5V3.125C3.125 3.29076 3.19085 3.44973 3.30806 3.56694C3.42527 3.68415 3.58424 3.75 3.75 3.75C3.91576 3.75 4.07473 3.68415 4.19194 3.56694C4.30915 3.44973 4.375 3.29076 4.375 3.125V2.5H10.625V3.125C10.625 3.29076 10.6908 3.44973 10.8081 3.56694C10.9253 3.68415 11.0842 3.75 11.25 3.75C11.4158 3.75 11.5747 3.68415 11.6919 3.56694C11.8092 3.44973 11.875 3.29076 11.875 3.125V2.5H13.75V5H1.25V2.5H3.125ZM13.75 15H1.25V6.25H13.75V15Z"
+                    fill="#1A283E"
+                  />
+                </svg>
+                <h3 className="flex-1 text-base font-semibold leading-6 text-text-title">
+                  Events
+                </h3>
+                <Link
+                  href="/dashboard/events"
+                  className="border-b border-dashed border-secondary text-sm font-semibold leading-5 text-secondary"
+                >
+                  View All
+                </Link>
+              </div>
+
+              <ul>
+                {DEMO_EVENTS.slice(0, 4).map((event) => (
+                  <li key={event.id}>
+                    <Link
+                      href="/dashboard/events"
+                      className="flex items-center gap-3 py-3"
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={event.image}
+                        alt=""
+                        className="h-[52px] w-[52px] shrink-0 rounded-lg object-cover"
+                      />
+                      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                        <p className="line-clamp-2 text-sm font-medium leading-[22px] text-text-sub_title">
+                          {event.name}
+                        </p>
+                        <div className="flex items-center gap-1.5 text-xs text-text-body">
+                          <span className="font-medium text-text-muted">
+                            {event.organizer}
+                          </span>
+                          <span className="font-normal">|</span>
+                          <span className="font-medium">
+                            {event.dateLabel.replace(/^.*,\s*/, "")}
+                          </span>
+                        </div>
+                      </div>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            {/* Publications */}
+            <div className="pt-6">
+              <div className="mb-1 flex items-center gap-3">
+                <svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 20 20"
+                  fill="none"
+                  aria-hidden
+                >
+                  <path
+                    d="M6.875 8.75C6.875 8.58424 6.94085 8.42527 7.05806 8.30806C7.17527 8.19085 7.33424 8.125 7.5 8.125H13.75C13.9158 8.125 14.0747 8.19085 14.1919 8.30806C14.3092 8.42527 14.375 8.58424 14.375 8.75C14.375 8.91576 14.3092 9.07473 14.1919 9.19194C14.0747 9.30915 13.9158 9.375 13.75 9.375H7.5C7.33424 9.375 7.17527 9.30915 7.05806 9.19194C6.94085 9.07473 6.875 8.91576 6.875 8.75ZM7.5 11.875H13.75C13.9158 11.875 14.0747 11.8092 14.1919 11.6919C14.3092 11.5747 14.375 11.4158 14.375 11.25C14.375 11.0842 14.3092 10.9253 14.1919 10.8081C14.0747 10.6908 13.9158 10.625 13.75 10.625H7.5C7.33424 10.625 7.17527 10.6908 7.05806 10.8081C6.94085 10.9253 6.875 11.0842 6.875 11.25C6.875 11.4158 6.94085 11.5747 7.05806 11.6919C7.17527 11.8092 7.33424 11.875 7.5 11.875ZM18.125 5V14.375C18.125 14.8723 17.9275 15.3492 17.5758 15.7008C17.2242 16.0525 16.7473 16.25 16.25 16.25H2.5C2.0042 16.25 1.52859 16.0536 1.1772 15.7039C0.825819 15.3541 0.627272 14.8794 0.625 14.3836V6.875C0.625 6.70924 0.690848 6.55027 0.808058 6.43306C0.925268 6.31585 1.08424 6.25 1.25 6.25C1.41576 6.25 1.57473 6.31585 1.69194 6.43306C1.80915 6.55027 1.875 6.70924 1.875 6.875V14.375C1.875 14.5408 1.94085 14.6997 2.05806 14.8169C2.17527 14.9342 2.33424 15 2.5 15C2.66576 15 2.82473 14.9342 2.94194 14.8169C3.05915 14.6997 3.125 14.5408 3.125 14.375V5C3.125 4.66848 3.2567 4.35054 3.49112 4.11612C3.72554 3.8817 4.04348 3.75 4.375 3.75H16.875C17.2065 3.75 17.5245 3.8817 17.7589 4.11612C17.9933 4.35054 18.125 4.66848 18.125 5ZM16.875 5H4.375V14.375C4.37531 14.5879 4.33911 14.7993 4.26797 15H16.25C16.4158 15 16.5747 14.9342 16.6919 14.8169C16.8092 14.6997 16.875 14.5408 16.875 14.375V5Z"
+                    fill="#1A283E"
+                  />
+                </svg>
+                <h3 className="flex-1 text-base font-semibold leading-6 text-text-title">
+                  Publications
+                </h3>
+                <Link
+                  href="/dashboard/publications"
+                  className="border-b border-dashed border-secondary text-sm font-semibold leading-5 text-secondary"
+                >
+                  View All
+                </Link>
+              </div>
+
+              <ul>
+                {DEMO_PUBLICATIONS.slice(0, 3).map((pub) => (
+                  <li key={pub.id}>
+                    <Link
+                      href="/dashboard/publications"
+                      className="flex items-start gap-3 py-3"
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={pub.image}
+                        alt=""
+                        className="h-[52px] w-[52px] shrink-0 rounded-lg object-cover"
+                      />
+                      <div className="flex min-w-0 flex-1 flex-col gap-2">
+                        <p className="line-clamp-2 text-sm font-medium leading-[22px] text-text-sub_title">
+                          {pub.title}
+                        </p>
+                        <p className="text-xs font-medium leading-4 text-text-body">
+                          {pub.date}
+                        </p>
+                      </div>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
           </aside>
         </div>
       </main>
-    </div>
-  );
-}
-
-function Row({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <dt className="text-xs text-text-muted">{label}</dt>
-      <dd className="break-words font-medium capitalize text-text-title">
-        {value}
-      </dd>
     </div>
   );
 }

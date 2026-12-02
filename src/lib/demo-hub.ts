@@ -82,6 +82,8 @@ export const DEMO_EVENTS = [
     attendees: "200",
     organizer: "SafeNet Security",
     trending: true,
+    image:
+      "https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=280&h=280&fit=crop&auto=format",
   },
   {
     id: 2,
@@ -92,6 +94,8 @@ export const DEMO_EVENTS = [
     attendees: "200",
     organizer: "TechHub Labs",
     trending: false,
+    image:
+      "https://images.unsplash.com/photo-1552664730-d307ca884978?w=280&h=280&fit=crop&auto=format",
   },
   {
     id: 3,
@@ -102,6 +106,8 @@ export const DEMO_EVENTS = [
     attendees: "200",
     organizer: "EcoPulse Energy",
     trending: true,
+    image:
+      "https://images.unsplash.com/photo-1475721027785-f74eccf877e2?w=280&h=280&fit=crop&auto=format",
   },
   {
     id: 4,
@@ -112,6 +118,8 @@ export const DEMO_EVENTS = [
     attendees: "200",
     organizer: "FinRise Capital",
     trending: false,
+    image:
+      "https://images.unsplash.com/photo-1515187029135-18ee286d815b?w=280&h=280&fit=crop&auto=format",
   },
   {
     id: 5,
@@ -122,6 +130,8 @@ export const DEMO_EVENTS = [
     attendees: "200",
     organizer: "EcoPulse Energy",
     trending: false,
+    image:
+      "https://images.unsplash.com/photo-1528605105345-5344ea20e269?w=280&h=280&fit=crop&auto=format",
   },
 ];
 

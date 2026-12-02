@@ -78,13 +78,13 @@ export default function OnboardingStartPage() {
 
           <div className="flex flex-col items-start gap-xbig w-full">
             <div className="flex flex-col items-start gap-xs w-full">
-              <div className="flex items-center gap-xs pb-2xs">
-                <label className="text-sm font-normal text-text-title leading-5">
+              <div className="pb-2xs">
+                <label className="text-sm font-normal leading-5 text-text-title">
                   Country
+                  <span className="ml-0.5 font-medium text-text-error" aria-hidden>
+                    *
+                  </span>
                 </label>
-                <span className="text-sm font-medium text-text-error leading-5 pt-xs">
-                  *
-                </span>
               </div>
               <SelectDropdown
                 value={country}
@@ -96,13 +96,13 @@ export default function OnboardingStartPage() {
             </div>
 
             <div className="flex flex-col items-start gap-xs w-full">
-              <div className="flex items-center gap-xs pb-2xs">
-                <label className="text-sm font-normal text-text-title leading-5">
+              <div className="pb-2xs">
+                <label className="text-sm font-normal leading-5 text-text-title">
                   Role
+                  <span className="ml-0.5 font-medium text-text-error" aria-hidden>
+                    *
+                  </span>
                 </label>
-                <span className="text-sm font-medium text-text-error leading-5 pt-xs">
-                  *
-                </span>
               </div>
               <SelectDropdown
                 value={roleLabel}

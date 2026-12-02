@@ -50,11 +50,20 @@ function BasicDetailsForm({
   return (
     <form onSubmit={submit} className="mx-auto max-w-[400px] space-y-5 text-left">
       <div>
+        <FieldLabel>Full name</FieldLabel>
+        <FieldInput
+          value={contactName}
+          placeholder="e.g. Priya Sharma"
+          autoFocus
+          onChange={(e) => setContactName(e.target.value)}
+        />
+      </div>
+
+      <div>
         <FieldLabel required>Company / business name</FieldLabel>
         <FieldInput
           value={companyName}
           placeholder="e.g. Nimbus Tech Solutions"
-          autoFocus
           onChange={(e) => {
             setCompanyName(e.target.value);
             setError("");
@@ -71,15 +80,6 @@ function BasicDetailsForm({
             setCity(e.target.value);
             setError("");
           }}
-        />
-      </div>
-
-      <div>
-        <FieldLabel>Your name</FieldLabel>
-        <FieldInput
-          value={contactName}
-          placeholder="Optional"
-          onChange={(e) => setContactName(e.target.value)}
         />
       </div>
 

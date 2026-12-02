@@ -60,34 +60,42 @@ export default function EventsPage() {
         {DEMO_EVENTS.map((event) => (
           <li
             key={event.id}
-            className="rounded-xl border border-neutral-border-soft bg-white p-4 shadow-card"
+            className="overflow-hidden rounded-xl border border-neutral-border-soft bg-white shadow-card"
           >
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="text-base font-semibold text-text-title">
-                    {event.name}
-                  </h2>
-                  {event.trending ? (
-                    <span className="rounded-pill bg-[#FFF7E6] px-2 py-0.5 text-[10px] font-semibold text-[#B45309]">
-                      Trending
-                    </span>
-                  ) : null}
+            <div className="flex flex-col sm:flex-row">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={event.image}
+                alt=""
+                className="h-40 w-full shrink-0 object-cover sm:h-auto sm:w-[160px]"
+              />
+              <div className="flex min-w-0 flex-1 flex-wrap items-start justify-between gap-3 p-4">
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="text-base font-semibold text-text-title">
+                      {event.name}
+                    </h2>
+                    {event.trending ? (
+                      <span className="rounded-pill bg-[#FFF7E6] px-2 py-0.5 text-[10px] font-semibold text-[#B45309]">
+                        Trending
+                      </span>
+                    ) : null}
+                  </div>
+                  <p className="mt-1 text-xs text-text-muted">
+                    {event.dateLabel} · {event.time}
+                  </p>
+                  <p className="mt-2 text-sm text-text-body">{event.location}</p>
+                  <p className="mt-1 text-xs text-text-muted">
+                    {event.attendees} attendees · by {event.organizer}
+                  </p>
                 </div>
-                <p className="mt-1 text-xs text-text-muted">
-                  {event.dateLabel} · {event.time}
-                </p>
-                <p className="mt-2 text-sm text-text-body">{event.location}</p>
-                <p className="mt-1 text-xs text-text-muted">
-                  {event.attendees} attendees · by {event.organizer}
-                </p>
+                <button
+                  type="button"
+                  className="rounded-xs border border-primary px-md py-sm text-sm font-medium text-primary"
+                >
+                  View
+                </button>
               </div>
-              <button
-                type="button"
-                className="rounded-xs border border-primary px-md py-sm text-sm font-medium text-primary"
-              >
-                View
-              </button>
             </div>
           </li>
         ))}

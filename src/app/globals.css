@@ -19,6 +19,14 @@
   --neutral-surface-hover: #f7f8fa;
   --success: #10b981;
   --gradient-main: linear-gradient(229deg, #eef5ff 15.29%, #faffff 52.7%, #fff 86.02%);
+  /* Light logo-aligned right rail: teal (#0AAFC8) + blue (#0058F1) washes */
+  --gradient-right: linear-gradient(
+    165deg,
+    #e8f7fa 0%,
+    #eef5ff 42%,
+    #f7fbff 72%,
+    #ffffff 100%
+  );
 }
 
 @theme inline {
@@ -96,6 +104,10 @@ body {
 
 .bg-gradient-main {
   background-image: var(--gradient-main);
+}
+
+.bg-gradient-right {
+  background-image: var(--gradient-right);
 }
 
 .scrollbar-hide {

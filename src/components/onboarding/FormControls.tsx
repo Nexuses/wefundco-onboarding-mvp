@@ -10,15 +10,15 @@ export function FieldLabel({
   required?: boolean;
 }) {
   return (
-    <div className="flex items-center gap-xs pb-2xs relative">
-      <label className="text-sm font-normal text-text-title leading-5">
+    <div className="pb-2xs">
+      <label className="text-sm font-normal leading-5 text-text-title">
         {children}
+        {required ? (
+          <span className="ml-0.5 font-medium text-text-error" aria-hidden>
+            *
+          </span>
+        ) : null}
       </label>
-      {required ? (
-        <span className="text-sm font-medium text-text-error leading-5 absolute top-[-3px] -right-2">
-          *
-        </span>
-      ) : null}
     </div>
   );
 }
