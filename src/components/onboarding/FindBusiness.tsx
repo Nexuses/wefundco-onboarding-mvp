@@ -177,7 +177,7 @@ export function FindBusiness({
           disabled={loading}
           onPick={(gstin) => {
             setQuery(gstin);
-            resetResults();
+            void pick(gstin);
           }}
         />
 

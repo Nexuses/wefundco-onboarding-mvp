@@ -122,10 +122,15 @@ export function CompanyStep({
     businessStage,
   ]);
 
-  function verifyGst() {
+  function verifyGst(overrideGstin?: string) {
+    const id = (overrideGstin ?? gstin).toUpperCase().trim();
     setGstError("");
-    if (gstFormatError) {
+    if (!overrideGstin && gstFormatError) {
       setGstError(gstFormatError);
+      return;
+    }
+    if (id.length !== 15) {
+      setGstError("Enter a valid 15-character GSTIN");
       return;
     }
     startVerify(async () => {
@@ -133,7 +138,7 @@ export function CompanyStep({
         const res = await fetch("/api/gstin", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ gstin }),
+          body: JSON.stringify({ gstin: id }),
         });
         const data = await res.json();
         if (!data.business) {
@@ -172,7 +177,7 @@ export function CompanyStep({
         const otpRes = await fetch("/api/otp/init", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ gstin }),
+          body: JSON.stringify({ gstin: id }),
         });
         const otpData = await otpRes.json();
         if (!otpData.clientId) {
@@ -293,7 +298,7 @@ export function CompanyStep({
               <button
                 type="button"
                 disabled={verifying || !!gstFormatError || gstin.length < 15 || gstVerified}
-                onClick={verifyGst}
+                onClick={() => verifyGst()}
                 className={`px-md py-sm rounded-xs text-sm font-medium border transition ${
                   gstVerified
                     ? "bg-[#10B981] text-white border-[#10B981]"
@@ -317,6 +322,7 @@ export function CompanyStep({
                   setGstVerified(false);
                   setGstError("");
                   setGstin(value);
+                  verifyGst(value);
                 }}
               />
             ) : null}

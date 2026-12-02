@@ -216,13 +216,22 @@ export function isDemoGstin(gstin: string): boolean {
   return Boolean(findByGstin(gstin));
 }
 
+/** Single WeFundCo demo GSTIN used in the one-click find / verify flow. */
+export const DEMO_GSTIN = "29AABCU9603R1ZM";
+
 /** Unique demo GST rows for UI chips (gstin + trade name). */
-export const DEMO_GSTIN_OPTIONS = Array.from(
-  new Map(MOCK_BUSINESSES.map((b) => [b.gstin, b])).values(),
-).map((b) => ({
-  gstin: b.gstin,
-  label: b.tradeName,
-}));
+export const DEMO_GSTIN_OPTIONS = (() => {
+  const primary = MOCK_BUSINESSES.find((b) => b.gstin === DEMO_GSTIN);
+  if (primary) {
+    return [{ gstin: primary.gstin, label: primary.tradeName }];
+  }
+  return Array.from(
+    new Map(MOCK_BUSINESSES.map((b) => [b.gstin, b])).values(),
+  ).map((b) => ({
+    gstin: b.gstin,
+    label: b.tradeName,
+  }));
+})();
 
 /** Demo OTP - always accepts this code in mock mode. */
 export const MOCK_OTP = "123456";

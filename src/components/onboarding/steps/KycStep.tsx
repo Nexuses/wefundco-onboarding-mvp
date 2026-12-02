@@ -553,6 +553,20 @@ export function KycStep({
                       onPick={(value) => {
                         setGstin(value);
                         setGstError("");
+                        startTransition(async () => {
+                          try {
+                            await lookupGstin(value, {
+                              verified: true,
+                              source: "From GST registry",
+                            });
+                          } catch (e) {
+                            setGstError(
+                              e instanceof Error
+                                ? e.message
+                                : "Could not verify this GSTIN right now. Try again.",
+                            );
+                          }
+                        });
                       }}
                     />
                   ) : null}
