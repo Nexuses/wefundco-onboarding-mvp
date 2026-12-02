@@ -10,6 +10,9 @@ import {
 
 const INIT_FAILED =
   "We couldn't send the verification code right now. You can continue and verify later.";
+
+type Channel = "mobile" | "email";
+
 /** Screen 3 – prove you control the GST contact with a code. Can be skipped. */
 export function VerifyOwnership({
   gstin,
@@ -26,18 +29,24 @@ export function VerifyOwnership({
 }) {
   const [otp, setOtp] = useState("");
   const [clientId, setClientId] = useState<string | null>(null);
-  const [destination, setDestination] = useState(initialPhone || "•••••••••");
-  const [channel, setChannel] = useState<"mobile" | "email">("mobile");
+  const [phoneMasked, setPhoneMasked] = useState(initialPhone || "");
+  const [emailMasked, setEmailMasked] = useState("");
+  const [hasMobile, setHasMobile] = useState(false);
+  const [hasEmail, setHasEmail] = useState(false);
+  const [channel, setChannel] = useState<Channel>("mobile");
   const [sending, setSending] = useState(true);
+  const [resending, setResending] = useState(false);
   const [initError, setInitError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [verifying, setVerifying] = useState(false);
+  const [sentNote, setSentNote] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
     async function init() {
       setSending(true);
       setInitError(null);
+      setSentNote(null);
       try {
         const res = await fetch("/api/otp/init", {
           method: "POST",
@@ -48,16 +57,28 @@ export function VerifyOwnership({
         if (cancelled) return;
         if (!data.clientId) {
           setInitError(data.error ?? INIT_FAILED);
-        } else {
-          setClientId(data.clientId);
-          const nextChannel =
-            data.channel === "email" ? "email" : ("mobile" as const);
-          setChannel(nextChannel);
-          setDestination(
-            nextChannel === "email"
-              ? data.emailMasked || data.phoneMasked || "•••••••••"
-              : data.phoneMasked || data.emailMasked || "•••••••••",
+          return;
+        }
+        setClientId(data.clientId);
+        setPhoneMasked(data.phoneMasked || "");
+        setEmailMasked(data.emailMasked || "");
+        setHasMobile(Boolean(data.hasMobile ?? data.phoneMasked));
+        setHasEmail(Boolean(data.hasEmail ?? data.emailMasked));
+        const next: Channel =
+          data.channel === "email"
+            ? "email"
+            : data.hasMobile || data.phoneMasked
+              ? "mobile"
+              : "email";
+        setChannel(next);
+        if (data.channel) {
+          setSentNote(
+            next === "email"
+              ? `Code sent to ${data.emailMasked || "email"}`
+              : `Code sent to ${data.phoneMasked || "phone"}`,
           );
+        } else if (data.sendError) {
+          setInitError(data.sendError);
         }
       } catch {
         if (!cancelled) setInitError(INIT_FAILED);
@@ -70,6 +91,35 @@ export function VerifyOwnership({
       cancelled = true;
     };
   }, [gstin]);
+
+  async function sendTo(next: Channel) {
+    if (!clientId) return;
+    setResending(true);
+    setError(null);
+    setChannel(next);
+    try {
+      const res = await fetch("/api/otp/send", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ clientId, channel: next }),
+      });
+      const data = await res.json();
+      if (!data.sent) {
+        setError(data.error ?? INIT_FAILED);
+        return;
+      }
+      setOtp("");
+      setSentNote(
+        next === "email"
+          ? `Code sent to ${emailMasked || "email"}`
+          : `Code sent to ${phoneMasked || "phone"}`,
+      );
+    } catch {
+      setError(INIT_FAILED);
+    } finally {
+      setResending(false);
+    }
+  }
 
   async function verify(e: React.FormEvent) {
     e.preventDefault();
@@ -88,7 +138,7 @@ export function VerifyOwnership({
       const data = await res.json();
       if (!data.verified) {
         setError(
-          data.error ?? "That code doesn't match. Check the SMS and try again.",
+          data.error ?? "That code doesn't match. Check the SMS/email and try again.",
         );
         return;
       }
@@ -108,7 +158,7 @@ export function VerifyOwnership({
       subtitle={
         claimMode
           ? "Prove you control the GST contact to claim this business on WeFundCo."
-          : "We'll send a code to the phone or email on your GST record. This unlocks your GST-verified badge."
+          : "We'll send a code to the phone or email on your GST record. Pick either — use the latest code you received."
       }
     >
       <div className="mx-auto max-w-[400px] text-left">
@@ -117,7 +167,7 @@ export function VerifyOwnership({
             <span className="h-2 w-2 animate-pulse rounded-full bg-primary" />
             Sending your code…
           </div>
-        ) : initError ? (
+        ) : initError && !clientId ? (
           <div className="space-y-4">
             <Notice tone="warn">{initError}</Notice>
             <PrimaryButton onClick={onSkip}>
@@ -126,23 +176,37 @@ export function VerifyOwnership({
           </div>
         ) : (
           <form onSubmit={verify} className="space-y-6">
-            <div className="flex items-center justify-center gap-2 rounded-full bg-primary-surface-Soft px-4 py-2 text-sm text-text-title">
-              <svg
-                width={15}
-                height={15}
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="#1895B2"
-                strokeWidth={2}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden
-              >
-                <rect x="6" y="2.5" width="12" height="19" rx="2.5" />
-                <path d="M11 18.5h2" />
-              </svg>
-              Code sent to {channel === "email" ? "email" : "phone"}
-              <span className="font-semibold tabular-nums">{destination}</span>
+            <div className="space-y-2">
+              <p className="text-sm font-medium text-text-title">
+                Where should we send the code?
+              </p>
+              <div className="grid gap-2">
+                {hasMobile || phoneMasked ? (
+                  <ChannelOption
+                    active={channel === "mobile"}
+                    label="Phone"
+                    value={phoneMasked || "•••••••••"}
+                    disabled={resending}
+                    onClick={() => sendTo("mobile")}
+                  />
+                ) : null}
+                {hasEmail || emailMasked ? (
+                  <ChannelOption
+                    active={channel === "email"}
+                    label="Email"
+                    value={emailMasked || "••••@••••"}
+                    disabled={resending}
+                    onClick={() => sendTo("email")}
+                  />
+                ) : null}
+              </div>
+              <p className="text-xs leading-5 text-text-muted">
+                Phone and email may get different codes. Use the one from the
+                option you selected last.
+              </p>
+              {sentNote ? (
+                <p className="text-xs font-medium text-primary">{sentNote}</p>
+              ) : null}
             </div>
 
             <OtpCells
@@ -161,7 +225,7 @@ export function VerifyOwnership({
             ) : null}
 
             <div className="space-y-3">
-              <PrimaryButton type="submit" disabled={verifying}>
+              <PrimaryButton type="submit" disabled={verifying || resending}>
                 {verifying
                   ? "Verifying…"
                   : claimMode
@@ -185,6 +249,43 @@ export function VerifyOwnership({
         </div>
       </div>
     </StepCard>
+  );
+}
+
+function ChannelOption({
+  active,
+  label,
+  value,
+  disabled,
+  onClick,
+}: {
+  active: boolean;
+  label: string;
+  value: string;
+  disabled?: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      disabled={disabled}
+      onClick={onClick}
+      className={`flex w-full items-center justify-between rounded-xl border px-4 py-3 text-left text-sm transition disabled:opacity-60 ${
+        active
+          ? "border-primary bg-primary-surface-Soft text-text-title ring-2 ring-primary/20"
+          : "border-neutral-border-soft bg-white text-text-body hover:border-primary/50"
+      }`}
+    >
+      <span>
+        <span className="block text-xs font-semibold uppercase tracking-wider text-text-muted">
+          {label}
+        </span>
+        <span className="font-medium tabular-nums text-text-title">{value}</span>
+      </span>
+      <span className="text-xs font-medium text-primary">
+        {active ? "Selected" : "Send here"}
+      </span>
+    </button>
   );
 }
 

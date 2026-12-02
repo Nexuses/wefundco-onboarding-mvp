@@ -285,13 +285,14 @@ export async function gstinAdvanced(
   return { business };
 }
 
-export async function initGstOtp(
-  gstin: string,
-): Promise<{
+export type OtpChannel = "mobile" | "email";
+
+export async function initGstOtp(gstin: string): Promise<{
   clientId: string | null;
   phoneMasked?: string;
   emailMasked?: string;
-  channel?: "mobile" | "email";
+  hasMobile?: boolean;
+  hasEmail?: boolean;
   error?: string;
 }> {
   if (!hasLiveToken()) {
@@ -301,11 +302,13 @@ export async function initGstOtp(
     return {
       clientId,
       phoneMasked: business?.phoneMasked ?? "•••••••••",
-      channel: "mobile",
+      emailMasked: business?.emailMasked,
+      hasMobile: true,
+      hasEmail: Boolean(business?.emailMasked),
     };
   }
 
-  // 1) Init creates a client_id and returns the GST contact channels.
+  // Init only — creates client_id and returns GST phone/email. Does not send OTP.
   const init = await surepassPost<{
     data?: { client_id?: string; mobile?: string; email?: string };
   }>("/api/v1/corporate-otp/gstin/init", {
@@ -317,7 +320,7 @@ export async function initGstOtp(
     return {
       clientId: null,
       error:
-        "We couldn't send the verification code right now. You can continue and verify later.",
+        "We couldn't start verification right now. You can continue and verify later.",
     };
   }
 
@@ -327,44 +330,55 @@ export async function initGstOtp(
     return {
       clientId: null,
       error:
-        "We couldn't send the verification code right now. You can continue and verify later.",
+        "We couldn't start verification right now. You can continue and verify later.",
     };
   }
 
   const mobile = String(payload.mobile ?? "");
   const email = String(payload.email ?? "");
 
-  // 2) generate-otp actually sends the SMS/email. Init alone does not.
-  // Prefer mobile; fall back to email if mobile send fails.
-  let channel: "mobile" | "email" | null = null;
-  for (const type of ["mobile", "email"] as const) {
-    if (type === "mobile" && !mobile) continue;
-    if (type === "email" && !email) continue;
-    const gen = await surepassPost<{ data?: { otp_sent?: boolean } }>(
-      "/api/v1/corporate-otp/gstin/generate-otp",
-      { client_id: clientId, type },
-    );
-    if (gen.ok) {
-      channel = type;
-      break;
-    }
-    console.error("[surepass generate-otp]", type, gen.status, gen.error);
-  }
-
-  if (!channel) {
-    return {
-      clientId: null,
-      error:
-        "We couldn't send the verification code right now. You can continue and verify later.",
-    };
-  }
-
   return {
     clientId,
     phoneMasked: mobile ? maskPhone(mobile) : undefined,
     emailMasked: email ? maskEmail(email) : undefined,
-    channel,
+    hasMobile: Boolean(mobile),
+    hasEmail: Boolean(email),
   };
+}
+
+/**
+ * Actually send the OTP. Surepass needs a separate generate-otp call per channel.
+ * Mobile and email may get different codes — only the last generated channel's OTP works.
+ */
+export async function sendGstOtp(
+  clientId: string,
+  channel: OtpChannel,
+): Promise<{ sent: boolean; channel?: OtpChannel; error?: string }> {
+  if (!clientId) {
+    return { sent: false, error: "Start verification again to get a new code." };
+  }
+
+  if (!hasLiveToken()) {
+    await delay(300);
+    return { sent: true, channel };
+  }
+
+  const gen = await surepassPost<{ data?: { otp_sent?: boolean } }>(
+    "/api/v1/corporate-otp/gstin/generate-otp",
+    { client_id: clientId, type: channel },
+  );
+
+  if (!gen.ok) {
+    console.error("[surepass generate-otp]", channel, gen.status, gen.error);
+    return {
+      sent: false,
+      error:
+        gen.error ||
+        `We couldn't send the code to your ${channel === "email" ? "email" : "phone"}. Try the other option.`,
+    };
+  }
+
+  return { sent: true, channel };
 }
 
 export async function submitGstOtp(
