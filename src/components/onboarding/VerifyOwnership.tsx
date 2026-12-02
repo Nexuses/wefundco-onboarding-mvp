@@ -33,26 +33,33 @@ export function VerifyOwnership({
   const [initError, setInitError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [verifying, setVerifying] = useState(false);
+  const [localOtp, setLocalOtp] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
     async function init() {
       setSending(true);
       setInitError(null);
+      setLocalOtp(false);
       try {
         const res = await fetch("/api/otp/init", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          // Phone only - sandbox rarely delivers SMS, so any 6-digit code works.
+          // Always send to the GST-registered mobile when available.
           body: JSON.stringify({ gstin, channel: "mobile" }),
         });
         const data = await res.json();
         if (cancelled) return;
         if (!data.clientId) {
           setInitError(data.error ?? INIT_FAILED);
+        } else if (data.sendError && !data.channel) {
+          setClientId(data.clientId);
+          if (data.phoneMasked) setPhoneMasked(data.phoneMasked);
+          setInitError(data.sendError);
         } else {
           setClientId(data.clientId);
           if (data.phoneMasked) setPhoneMasked(data.phoneMasked);
+          setLocalOtp(Boolean(data.local || data.fallback));
         }
       } catch {
         if (!cancelled) setInitError(INIT_FAILED);
@@ -163,19 +170,25 @@ export function VerifyOwnership({
                     ? "Verify & claim"
                     : "Verify"}
               </PrimaryButton>
-              <p className="text-center text-xs text-text-muted">
-                Any 6-digit code works.{" "}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setOtp(ANY_CODE);
-                    setError(null);
-                  }}
-                  className="font-medium text-primary underline underline-offset-4"
-                >
-                  Use {ANY_CODE}
-                </button>
-              </p>
+              {localOtp ? (
+                <p className="text-center text-xs text-text-muted">
+                  Demo mode - any 6-digit code works.{" "}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOtp(ANY_CODE);
+                      setError(null);
+                    }}
+                    className="font-medium text-primary underline underline-offset-4"
+                  >
+                    Use {ANY_CODE}
+                  </button>
+                </p>
+              ) : (
+                <p className="text-center text-xs text-text-muted">
+                  Enter the 6-digit code sent to the GST-registered mobile.
+                </p>
+              )}
             </div>
           </form>
         )}

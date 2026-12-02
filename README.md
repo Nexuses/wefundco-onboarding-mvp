@@ -21,7 +21,7 @@ Open [http://localhost:3000](http://localhost:3000) → redirects to `/onboardin
 
 ### Demo GSTIN
 
-`29AABCU9603R1ZM` (Nimbus) · OTP: any code (e.g. `123456`)
+`29AABCU9603R1ZM` (Nimbus demo) · real GSTINs: OTP SMS to GST mobile · demo GSTIN: any 6-digit code
 
 ## Design
 

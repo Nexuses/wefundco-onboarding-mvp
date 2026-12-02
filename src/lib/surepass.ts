@@ -17,9 +17,19 @@ import {
 import type { GstBusiness, NameSearchMatch } from "./types";
 import { extractPanFromGstin } from "./types";
 
-const SUREPASS_BASE =
-  process.env.SUREPASS_BASE_URL?.replace(/\/$/, "") ||
-  "https://sandbox.surepass.app";
+// Sandbox only - never call Surepass production from this MVP.
+const SUREPASS_BASE = (() => {
+  const raw =
+    process.env.SUREPASS_BASE_URL?.replace(/\/$/, "") ||
+    "https://sandbox.surepass.app";
+  if (/kyc-api\.surepass\.io/i.test(raw)) {
+    console.warn(
+      "[surepass] production URL blocked - using https://sandbox.surepass.app",
+    );
+    return "https://sandbox.surepass.app";
+  }
+  return raw;
+})();
 
 function hasLiveToken(): boolean {
   return Boolean(process.env.SUREPASS_TOKEN);
@@ -374,10 +384,10 @@ export async function initGstOtp(gstin: string): Promise<{
 
   if (!init.ok) {
     console.error("[surepass gstin/init]", init.status, init.error);
-    // Sandbox balance / scope failures: keep onboarding unblocked with local OTP.
-    if (isSurepassSandbox()) {
+    // Demo GSTINs only: keep onboarding unblocked with a local OTP session.
+    if (isDemoGstin(gstin)) {
       console.warn(
-        "[surepass gstin/init] sandbox fallback - any 6-digit code will verify",
+        "[surepass gstin/init] demo GSTIN local OTP fallback",
         init.error,
       );
       return localOtpFallback(gstin);
@@ -385,6 +395,7 @@ export async function initGstOtp(gstin: string): Promise<{
     return {
       clientId: null,
       error:
+        init.error ||
         "We couldn't start verification right now. You can continue and verify later.",
     };
   }
@@ -392,7 +403,7 @@ export async function initGstOtp(gstin: string): Promise<{
   const payload = (init.data as { data?: Record<string, unknown> })?.data ?? {};
   const clientId = String(payload.client_id ?? "");
   if (!clientId) {
-    if (isSurepassSandbox()) return localOtpFallback(gstin);
+    if (isDemoGstin(gstin)) return localOtpFallback(gstin);
     return {
       clientId: null,
       error:
@@ -412,22 +423,26 @@ export async function initGstOtp(gstin: string): Promise<{
   };
 }
 
+function isLocalOtpSession(clientId: string): boolean {
+  return clientId.startsWith("otp_");
+}
+
 /**
  * Actually send the OTP. Surepass needs a separate generate-otp call per channel.
- * Mobile and email may get different codes - only the last generated channel's OTP works.
+ * Prefer mobile so the code goes to the GST-registered phone number.
  */
 export async function sendGstOtp(
   clientId: string,
   channel: OtpChannel,
-): Promise<{ sent: boolean; channel?: OtpChannel; error?: string }> {
+): Promise<{ sent: boolean; channel?: OtpChannel; error?: string; local?: boolean }> {
   if (!clientId) {
     return { sent: false, error: "Start verification again to get a new code." };
   }
 
-  // Local mock sessions (otp_*) or no token: pretend SMS went out.
-  if (!hasLiveToken() || clientId.startsWith("otp_")) {
+  // Local mock sessions only (no live Surepass client_id).
+  if (!hasLiveToken() || isLocalOtpSession(clientId)) {
     await delay(300);
-    return { sent: true, channel };
+    return { sent: true, channel, local: true };
   }
 
   const gen = await surepassPost<{ data?: { otp_sent?: boolean } }>(
@@ -437,15 +452,22 @@ export async function sendGstOtp(
 
   if (!gen.ok) {
     console.error("[surepass generate-otp]", channel, gen.status, gen.error);
-    // Sandbox often fails delivery / balance - still allow verify with any code.
-    if (isSurepassSandbox()) {
-      return { sent: true, channel };
-    }
     return {
       sent: false,
       error:
         gen.error ||
-        `We couldn't send the code to your ${channel === "email" ? "email" : "phone"}. Try the other option.`,
+        `We couldn't send the code to your ${channel === "email" ? "email" : "phone"}. Try again.`,
+    };
+  }
+
+  const otpSent =
+    (gen.data as { data?: { otp_sent?: boolean } })?.data?.otp_sent ??
+    (gen.data as { otp_sent?: boolean })?.otp_sent;
+
+  if (otpSent === false) {
+    return {
+      sent: false,
+      error: `Surepass did not send an OTP to your ${channel === "email" ? "email" : "phone"}. Try again.`,
     };
   }
 
@@ -455,23 +477,23 @@ export async function sendGstOtp(
 export async function submitGstOtp(
   clientId: string,
   otp: string,
-): Promise<{ verified: boolean; error?: string; sandbox?: boolean }> {
+): Promise<{ verified: boolean; error?: string; local?: boolean }> {
   if (!otp.trim()) {
     return { verified: false, error: "Enter the verification code to continue." };
   }
 
-  // No token, or Surepass sandbox: delivery is unreliable, so any 6-digit code works.
-  if (!hasLiveToken() || isSurepassSandbox()) {
+  // Local mock sessions only - live Surepass client_ids must submit the real SMS code.
+  if (!hasLiveToken() || isLocalOtpSession(clientId)) {
     await delay(200);
     if (otp.replace(/\D/g, "").length < 6) {
       return {
         verified: false,
         error: "Enter the 6-digit code to continue.",
-        sandbox: isSurepassSandbox(),
+        local: true,
       };
     }
     if (clientId) clearOtpSession(clientId);
-    return { verified: true, sandbox: isSurepassSandbox() };
+    return { verified: true, local: true };
   }
 
   const result = await surepassPost<{
@@ -488,7 +510,7 @@ export async function submitGstOtp(
       verified: false,
       error:
         result.error ||
-        "That code doesn't match. Check the SMS/email and try again.",
+        "That code doesn't match. Check the SMS and try again.",
     };
   }
 

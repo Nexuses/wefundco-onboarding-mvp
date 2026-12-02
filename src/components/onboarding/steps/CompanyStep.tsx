@@ -76,6 +76,7 @@ export function CompanyStep({
   const [otp, setOtp] = useState("");
   const [otpError, setOtpError] = useState("");
   const [otpClientId, setOtpClientId] = useState<string | null>(null);
+  const [otpLocal, setOtpLocal] = useState(false);
   const [phoneMasked, setPhoneMasked] = useState(state.phoneMasked || "•••••••••");
   const [pending, startPending] = useTransition();
 
@@ -170,14 +171,15 @@ export function CompanyStep({
           if (mapped) setNatureOfEntity(mapped);
         }
 
-        // Send the GST OTP (init + generate-otp on the server).
+        // Init + generate-otp to the GST-registered mobile.
         setOtp("");
         setOtpError("");
         setOtpClientId(null);
+        setOtpLocal(false);
         const otpRes = await fetch("/api/otp/init", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ gstin: id }),
+          body: JSON.stringify({ gstin: id, channel: "mobile" }),
         });
         const otpData = await otpRes.json();
         if (!otpData.clientId) {
@@ -187,7 +189,15 @@ export function CompanyStep({
           );
           return;
         }
+        if (otpData.sendError && !otpData.channel) {
+          setGstError(
+            otpData.sendError ||
+              "We couldn't send the SMS to the GST phone. Try again.",
+          );
+          return;
+        }
         setOtpClientId(otpData.clientId);
+        setOtpLocal(Boolean(otpData.local || otpData.fallback));
         if (otpData.phoneMasked) setPhoneMasked(otpData.phoneMasked);
         setOtpOpen(true);
       } catch {
@@ -674,7 +684,9 @@ export function CompanyStep({
               </p>
             ) : (
               <p className="text-xs font-medium text-text-muted mt-3 leading-4">
-                Any 6-digit code works (e.g. 123456).
+                {otpLocal
+                  ? "Demo mode - any 6-digit code works (e.g. 123456)."
+                  : "Enter the 6-digit code sent by SMS to the GST-registered mobile."}
               </p>
             )}
 

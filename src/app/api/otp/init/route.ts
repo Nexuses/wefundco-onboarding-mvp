@@ -34,17 +34,25 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    // Optional: send immediately to a chosen channel (Company step / default).
+    // Always prefer mobile so the OTP goes to the GST-registered phone.
     let sentChannel: OtpChannel | undefined;
     let sendError: string | undefined;
     const preferred: OtpChannel | undefined =
-      channel ??
-      (result.hasMobile ? "mobile" : result.hasEmail ? "email" : undefined);
+      channel === "email" && result.hasEmail
+        ? "email"
+        : result.hasMobile
+          ? "mobile"
+          : result.hasEmail
+            ? "email"
+            : channel;
 
     if (preferred) {
       const sent = await sendGstOtp(result.clientId, preferred);
       if (sent.sent) sentChannel = preferred;
       else sendError = sent.error;
+    } else {
+      sendError =
+        "No phone or email is registered on this GSTIN for OTP delivery.";
     }
 
     return NextResponse.json({
@@ -57,6 +65,7 @@ export async function POST(req: NextRequest) {
       sendError,
       sandbox: isSurepassSandbox(),
       fallback: Boolean(result.fallback),
+      local: Boolean(result.fallback) || result.clientId.startsWith("otp_"),
     });
   } catch {
     return NextResponse.json(
