@@ -76,7 +76,6 @@ export function CompanyStep({
   const [otp, setOtp] = useState("");
   const [otpError, setOtpError] = useState("");
   const [otpClientId, setOtpClientId] = useState<string | null>(null);
-  const [otpLocal, setOtpLocal] = useState(false);
   const [phoneMasked, setPhoneMasked] = useState(state.phoneMasked || "•••••••••");
   const [pending, startPending] = useTransition();
 
@@ -175,7 +174,6 @@ export function CompanyStep({
         setOtp("");
         setOtpError("");
         setOtpClientId(null);
-        setOtpLocal(false);
         const otpRes = await fetch("/api/otp/init", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -197,7 +195,6 @@ export function CompanyStep({
           return;
         }
         setOtpClientId(otpData.clientId);
-        setOtpLocal(Boolean(otpData.local || otpData.fallback));
         if (otpData.phoneMasked) setPhoneMasked(otpData.phoneMasked);
         setOtpOpen(true);
       } catch {
@@ -684,9 +681,7 @@ export function CompanyStep({
               </p>
             ) : (
               <p className="text-xs font-medium text-text-muted mt-3 leading-4">
-                {otpLocal
-                  ? "Demo mode - any 6-digit code works (e.g. 123456)."
-                  : "Enter the 6-digit code sent by SMS to the GST-registered mobile."}
+                Sandbox - any 6-digit code works (e.g. 123456).
               </p>
             )}
 

@@ -2,14 +2,22 @@
 
 import Link from "next/link";
 import { Sidebar } from "@/components/layout/Sidebar";
-import { ProfileSectionCards } from "@/components/dashboard/ProfileSectionCards";
+import {
+  isSectionDone,
+  ProfileSectionCards,
+  profileCompletionPercent,
+} from "@/components/dashboard/ProfileSectionCards";
 import { DEMO_EVENTS, DEMO_PUBLICATIONS } from "@/lib/demo-hub";
+import { dashboardSectionsConfig } from "@/lib/onboarding.config";
 import { useOnboarding } from "@/lib/onboarding-store";
 
 export default function DashboardPage() {
   const { state, displayName } = useOnboarding();
   const role = state.role || "startup";
   const kycDone = Boolean(state.kycSaved);
+  const sections = dashboardSectionsConfig[role];
+  const completion = profileCompletionPercent(role, state);
+  const doneCount = sections.filter((key) => isSectionDone(key, state)).length;
 
   const matchNames =
     state.role === "investor"
@@ -59,12 +67,71 @@ export default function DashboardPage() {
             ) : null}
 
             <div className="mb-8">
-              <h2 className="text-lg font-semibold text-text-title">
-                Complete your profile
-              </h2>
-              <p className="mb-4 text-sm text-text-body">
-                Start with KYC - matches unlock after you save it.
-              </p>
+              <div className="mb-5 flex flex-wrap items-center justify-between gap-5 rounded-2xl border border-primary/15 bg-primary-surface-Soft/70 px-5 py-4">
+                <div className="min-w-0 flex-1">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-primary">
+                    Profile progress
+                  </p>
+                  <h2 className="mt-1 text-xl font-semibold tracking-[-0.4px] text-text-title">
+                    Complete your profile
+                  </h2>
+                  <p className="mt-1 max-w-[420px] text-sm leading-6 text-text-body">
+                    {kycDone
+                      ? "KYC is done. Finish the remaining sections to strengthen your profile."
+                      : "Start with KYC - matches unlock after you save it."}
+                  </p>
+                  <p className="mt-3 text-sm font-medium text-text-sub_title">
+                    <span className="tabular-nums text-primary">
+                      {doneCount}
+                    </span>
+                    <span className="text-text-muted"> / {sections.length}</span>{" "}
+                    sections complete
+                  </p>
+                </div>
+
+                <div
+                  className="relative grid h-[112px] w-[112px] shrink-0 place-items-center"
+                  aria-label={`${completion}% complete`}
+                >
+                  <svg
+                    className="absolute inset-0 -rotate-90"
+                    viewBox="0 0 112 112"
+                    aria-hidden
+                  >
+                    <circle
+                      cx="56"
+                      cy="56"
+                      r="48"
+                      fill="none"
+                      stroke="#D1EAF0"
+                      strokeWidth="10"
+                    />
+                    <circle
+                      cx="56"
+                      cy="56"
+                      r="48"
+                      fill="none"
+                      stroke="#1895B2"
+                      strokeWidth="10"
+                      strokeLinecap="round"
+                      strokeDasharray={`${2 * Math.PI * 48}`}
+                      strokeDashoffset={`${2 * Math.PI * 48 * (1 - Math.min(completion, 100) / 100)}`}
+                      className="transition-[stroke-dashoffset] duration-700 ease-out"
+                    />
+                  </svg>
+                  <div className="relative text-center">
+                    <p className="text-[34px] font-semibold leading-none tracking-[-1.2px] text-text-title tabular-nums">
+                      {completion}
+                      <span className="text-[18px] font-semibold text-primary">
+                        %
+                      </span>
+                    </p>
+                    <p className="mt-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-text-muted">
+                      Done
+                    </p>
+                  </div>
+                </div>
+              </div>
               <ProfileSectionCards role={role} />
             </div>
 

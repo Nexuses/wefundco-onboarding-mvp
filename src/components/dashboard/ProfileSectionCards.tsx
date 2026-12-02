@@ -47,10 +47,38 @@ const CARDS: Record<SectionKey, { title: string; desc: string; icon: string }> =
   },
 };
 
-function isSectionDone(key: SectionKey, state: ReturnType<typeof useOnboarding>["state"]) {
+type ProfileState = ReturnType<typeof useOnboarding>["state"];
+
+export function isSectionDone(key: SectionKey, state: ProfileState) {
   if (key === "kyc") return Boolean(state.kycSaved);
   if (key === "company") return Boolean(state.companySaved);
+  if (key === "investment") {
+    return Boolean(
+      state.fundingStage ||
+        (state.investorStage && state.investorStage.length > 0) ||
+        state.typeOfInvestor,
+    );
+  }
+  if (key === "documents") return (state.documents || []).length > 0;
+  if (key === "interests") {
+    return (
+      (state.interests || []).length > 0 || (state.lookingFor || []).length > 0
+    );
+  }
+  if (key === "services") return (state.services || []).length > 0;
+  if (key === "media") return (state.documents || []).length > 0;
   return false;
+}
+
+/** Share of profile sections completed for this role (0-100). */
+export function profileCompletionPercent(
+  role: OnboardingRole,
+  state: ProfileState,
+) {
+  const sections = dashboardSectionsConfig[role];
+  if (!sections.length) return 0;
+  const done = sections.filter((key) => isSectionDone(key, state)).length;
+  return Math.round((done / sections.length) * 100);
 }
 
 export function ProfileSectionCards({ role }: { role: OnboardingRole }) {
@@ -61,34 +89,39 @@ export function ProfileSectionCards({ role }: { role: OnboardingRole }) {
       {dashboardSectionsConfig[role].map((key) => {
         const card = CARDS[key];
         const done = isSectionDone(key, state);
+        const nextUp = !done && key === "kyc" && !state.kycSaved;
         return (
           <Link
             key={key}
             href={`/dashboard/sections/${key}`}
-            className={`flex flex-col gap-1 rounded-xl border border-dashed bg-white p-4 shadow-sm transition hover:border-primary ${
-              done
-                ? "border-[#10B981]/50"
-                : key === "kyc"
-                  ? "border-primary/55 ring-1 ring-primary/10"
-                  : "border-primary/40"
-            }`}
+            className="group flex flex-col gap-3 rounded-xl border border-neutral-border-soft bg-white p-4 shadow-sm transition hover:border-primary/40"
           >
             <div className="flex items-start justify-between gap-2">
-              <Image src={card.icon} alt="" width={40} height={40} />
+              <div className="grid h-11 w-11 place-items-center rounded-xl bg-primary-surface-Soft">
+                <Image src={card.icon} alt="" width={28} height={28} />
+              </div>
               {done ? (
-                <span className="rounded-xs bg-[#E7F7EE] px-2 py-0.5 text-[10px] font-semibold text-[#0F7A43]">
+                <span className="rounded-full bg-[#E7F7EE] px-2.5 py-1 text-[11px] font-semibold text-[#0F7A43]">
                   Done
                 </span>
-              ) : key === "kyc" ? (
-                <span className="rounded-xs bg-primary-surface-Soft px-2 py-0.5 text-[10px] font-semibold text-primary">
+              ) : nextUp ? (
+                <span className="rounded-full bg-primary-surface-Soft px-2.5 py-1 text-[11px] font-semibold text-primary">
                   Start here
                 </span>
-              ) : null}
+              ) : (
+                <span className="rounded-full bg-neutral-surface-Hover px-2.5 py-1 text-[11px] font-medium text-text-muted">
+                  Pending
+                </span>
+              )}
             </div>
-            <div className="text-base font-semibold text-text-title">
-              {card.title}
+            <div>
+              <div className="text-[15px] font-semibold tracking-[-0.2px] text-text-title">
+                {card.title}
+              </div>
+              <div className="mt-1 text-sm leading-5 text-text-body">
+                {card.desc}
+              </div>
             </div>
-            <div className="text-sm text-text-body">{card.desc}</div>
           </Link>
         );
       })}

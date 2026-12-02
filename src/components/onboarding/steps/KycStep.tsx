@@ -9,6 +9,12 @@ import {
 } from "@/lib/onboarding.config";
 import { useOnboarding } from "@/lib/onboarding-store";
 import type { GstBusiness } from "@/lib/types";
+import {
+  countOcrFields,
+  fillEmptyFields,
+  ocrDocuments,
+  type OcrFields,
+} from "@/lib/doc-ocr";
 import { DemoGstinPicker } from "../DemoGstinPicker";
 import { OnboardingFooter } from "../OnboardingFooter";
 import { FieldInput, FieldLabel } from "../FormControls";
@@ -145,6 +151,7 @@ export function KycStep({
   const [docs, setDocs] = useState<UploadedDoc[]>(state.documents || []);
   const [docError, setDocError] = useState("");
   const [docHint, setDocHint] = useState("");
+  const [ocrScanning, setOcrScanning] = useState(false);
   const [dragging, setDragging] = useState(false);
 
   const [aadhaarVerified, setAadhaarVerified] = useState(
@@ -214,12 +221,123 @@ export function KycStep({
     return b;
   }
 
+  function applyPartialOcr(fields: OcrFields, currentGstin: string) {
+    const filled = fillEmptyFields(
+      {
+        gstin: currentGstin.trim() || undefined,
+        pan: business?.pan || state.pan,
+        cin: state.cin,
+        legalName: business?.legalName || state.entityName || state.companyName,
+        tradeName: business?.tradeName || state.companyName,
+        address: business?.address || state.address,
+        email: state.email,
+        phone: business?.phoneMasked || state.phoneMasked,
+        aadhaar: state.aadhaar,
+      },
+      fields,
+    );
+
+    if (Object.keys(filled).length === 0) return filled;
+
+    const nextGstin = (filled.gstin || currentGstin || "").toUpperCase();
+    if (filled.gstin) setGstin(nextGstin);
+
+    // Seed a details card from the document when registry isn't loaded yet.
+    if (!business && (filled.legalName || filled.tradeName || filled.pan || nextGstin)) {
+      setBusiness({
+        gstin: nextGstin,
+        legalName: filled.legalName || filled.tradeName || "",
+        tradeName: filled.tradeName || filled.legalName || "",
+        businessType: "Other",
+        city: "",
+        state: "",
+        pan: filled.pan || (nextGstin ? nextGstin.slice(2, 12) : ""),
+        status: "From document",
+        phoneMasked: filled.phone || "",
+        emailMasked: filled.email,
+        address: filled.address,
+        cin: filled.cin,
+      });
+      setGstSource("From uploaded document");
+      setGstVerified(false);
+    }
+
+    patch({
+      ...(filled.pan ? { pan: filled.pan } : {}),
+      ...(filled.cin ? { cin: filled.cin } : {}),
+      ...(filled.legalName
+        ? { entityName: filled.legalName, companyName: filled.legalName }
+        : {}),
+      ...(filled.tradeName ? { companyName: filled.tradeName } : {}),
+      ...(filled.address ? { address: filled.address } : {}),
+      ...(filled.email ? { email: filled.email } : {}),
+      ...(filled.phone ? { phoneMasked: filled.phone } : {}),
+      ...(filled.aadhaar ? { aadhaar: filled.aadhaar } : {}),
+      ...(filled.gstin ? { gstin: filled.gstin } : {}),
+    } as Partial<OnboardingData>);
+
+    return filled;
+  }
+
+  async function applyOcrFromFiles(files: File[], currentGstin: string) {
+    // Any document is fine - we only pull empty KYC fields we still need.
+    if (files.length === 0) return;
+
+    setOcrScanning(true);
+    setDocHint("Reading document for GST / company details…");
+    try {
+      const fields = await ocrDocuments(files);
+      if (countOcrFields(fields) === 0) {
+        setDocHint(
+          "Document saved. No GST or company details found - fill them below if needed.",
+        );
+        return;
+      }
+
+      const filled = applyPartialOcr(fields, currentGstin);
+      const gstinToFetch = (filled.gstin || "").toUpperCase();
+
+      if (gstinToFetch && !currentGstin.trim()) {
+        setDocHint(`Found GSTIN ${gstinToFetch} - fetching registry details…`);
+        try {
+          await lookupGstin(gstinToFetch, {
+            verified: false,
+            source: "From uploaded document",
+          });
+          setDocHint(
+            "Pulled details from your document. Review GST below.",
+          );
+          return;
+        } catch {
+          setDocHint(
+            `Found GSTIN ${gstinToFetch}. Verify it below to load full registry details.`,
+          );
+          return;
+        }
+      }
+
+      const n = countOcrFields(filled);
+      setDocHint(
+        n > 0
+          ? `Filled ${n} empty field${n === 1 ? "" : "s"} from your document.`
+          : "Document saved. Needed fields were already filled.",
+      );
+    } catch {
+      setDocHint(
+        "Document saved. Could not read details - enter GSTIN manually if needed.",
+      );
+    } finally {
+      setOcrScanning(false);
+    }
+  }
+
   function addFiles(files: FileList | File[]) {
     setDocError("");
     setDocHint("");
     const list = Array.from(files);
     const existing = new Set(docs.map((d) => d.name.toLowerCase()));
     const next = [...docs];
+    const accepted: File[] = [];
     let added = 0;
 
     for (const file of list) {
@@ -238,17 +356,14 @@ export function KycStep({
         dateLabel: todayLabel(),
       });
       existing.add(file.name.toLowerCase());
+      accepted.push(file);
       added += 1;
     }
 
     setDocs(next);
     patch({ documents: next });
     if (added > 0) {
-      setDocHint(
-        added === 1
-          ? "Document saved. You can add more anytime."
-          : `${added} documents saved. You can add more anytime.`,
-      );
+      void applyOcrFromFiles(accepted, gstin);
     }
   }
 
@@ -348,8 +463,8 @@ export function KycStep({
                     <span className="font-normal text-text-muted">(optional)</span>
                   </p>
                   <p className="mt-0.5 text-xs text-text-body">
-                    Upload any company documents. You can add multiple files -
-                    not required to continue.
+                    Upload any document. We only pull the details we still need
+                    (GSTIN, PAN, company name, address) into empty fields.
                   </p>
                 </div>
                 <StatusPill
@@ -388,15 +503,15 @@ export function KycStep({
                   Drop files here or browse
                 </p>
                 <p className="mt-1 text-xs text-text-muted">
-                  PDF, JPG, PNG · max 5MB each · multiple allowed
+                  Any file · PDF, JPG, PNG, DOC · max 5MB each · multiple allowed
                 </p>
                 <span className="mt-3 inline-flex h-9 items-center rounded-xs border border-primary bg-primary px-md text-sm font-medium text-white">
-                  Upload documents
+                  {ocrScanning ? "Fetching details…" : "Upload documents"}
                 </span>
                 <input
                   ref={inputRef}
                   type="file"
-                  accept=".pdf,.png,.jpg,.jpeg,.doc,.docx,application/pdf,image/*"
+                  accept="*/*,.pdf,.png,.jpg,.jpeg,.doc,.docx,.webp,application/pdf,image/*,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
                   className="hidden"
                   multiple
                   onChange={(e) => {

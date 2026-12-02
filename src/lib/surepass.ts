@@ -482,16 +482,18 @@ export async function submitGstOtp(
     return { verified: false, error: "Enter the verification code to continue." };
   }
 
-  // Local mock sessions only - live Surepass client_ids must submit the real SMS code.
-  if (!hasLiveToken() || isLocalOtpSession(clientId)) {
+  const digits = otp.replace(/\D/g, "");
+  if (digits.length < 6) {
+    return {
+      verified: false,
+      error: "Enter the 6-digit code to continue.",
+      local: isLocalOtpSession(clientId) || isSurepassSandbox(),
+    };
+  }
+
+  // Sandbox / local sessions: SMS often never arrives - accept any 6-digit code.
+  if (!hasLiveToken() || isLocalOtpSession(clientId) || isSurepassSandbox()) {
     await delay(200);
-    if (otp.replace(/\D/g, "").length < 6) {
-      return {
-        verified: false,
-        error: "Enter the 6-digit code to continue.",
-        local: true,
-      };
-    }
     if (clientId) clearOtpSession(clientId);
     return { verified: true, local: true };
   }

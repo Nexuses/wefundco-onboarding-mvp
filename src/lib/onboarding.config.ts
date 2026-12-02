@@ -124,6 +124,7 @@ export type OnboardingData = {
   city?: string;
   state?: string;
   pan?: string;
+  cin?: string;
   address?: string;
   logoName?: string;
   foundingYear?: string;
